@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "description": "KiranaIQ — Data-driven local commerce intelligence, hybrid RAG, and voice order platform",
   "scripts": {
     "build": "tsc -p services/api/tsconfig.json && tsc -p apps/web/tsconfig.json && vite build apps/web",
