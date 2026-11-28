@@ -222,6 +222,131 @@ export interface OrderRecord {
     verificationSource: string;
   }>;
   totalAmount: number;
-  status: 'confirmed' | 'delivered';
+  status: 'confirmed' | 'accepted' | 'rejected' | 'dispatched' | 'delivered';
   createdAt: string;
+}
+
+export type BusinessRoleType =
+  | 'retailer'
+  | 'supplier'
+  | 'delivery_provider'
+  | 'service_provider'
+  | 'inventory_manager';
+
+export interface MultiRoleBusiness {
+  id: string;
+  name: string;
+  city: string;
+  locality: string;
+  verificationStatus: 'pending' | 'verified' | 'suspended';
+  roles: BusinessRoleType[];
+  linkedShopId?: string;
+}
+
+export interface WholesaleCatalogItem {
+  id: string;
+  supplierBusinessId: string;
+  supplierName: string;
+  variantId: string;
+  variantLabel: string;
+  bulkPrice: number;
+  moq: number;
+  warehouseStock: number;
+  updatedAt: string;
+}
+
+export interface B2BProcurementRequest {
+  id: string;
+  requestCode: string;
+  buyerBusinessId: string;
+  buyerName: string;
+  supplierBusinessId: string;
+  supplierName: string;
+  variantId: string;
+  variantLabel: string;
+  quantity: number;
+  unitBulkPrice: number;
+  totalAmount: number;
+  status: 'requested' | 'accepted' | 'rejected' | 'dispatched' | 'received';
+  createdAt: string;
+}
+
+export type ServiceCategory =
+  | 'electrician'
+  | 'plumber'
+  | 'mechanic'
+  | 'salon'
+  | 'cleaning'
+  | 'photographer'
+  | 'ac_repair'
+  | 'home_maintenance';
+
+export interface ServiceOffering {
+  id: string;
+  providerBusinessId: string;
+  providerName: string;
+  category: ServiceCategory;
+  title: string;
+  locality: string;
+  distanceKm: number;
+  baseVisitFee: number;
+  availableToday: boolean;
+  verificationStatus: VerificationStatus;
+}
+
+export interface ServiceBooking {
+  id: string;
+  bookingCode: string;
+  customerId: string;
+  serviceId: string;
+  serviceTitle: string;
+  providerBusinessId: string;
+  providerName: string;
+  scheduledSlot: string;
+  address: string;
+  estimatedFee: number;
+  status: 'requested' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
+  createdAt: string;
+}
+
+export interface CourierPartner {
+  id: string;
+  partnerType: 'independent' | 'business_fleet' | 'third_party_api';
+  providerName: 'internal' | 'porter' | 'dunzo' | 'shadowfax';
+  displayName: string;
+  vehicleType: string;
+  city: string;
+  isAvailable: boolean;
+  totalEarningsInr: number;
+}
+
+export interface DeliveryAssignment {
+  id: string;
+  assignmentCode: string;
+  sourceType: 'b2c_order' | 'b2b_procurement';
+  sourceId: string;
+  courierPartnerId: string | null;
+  courierName: string | null;
+  providerMode: 'independent' | 'third_party_api';
+  pickupAddress: string;
+  dropoffAddress: string;
+  payoutInr: number;
+  status: 'open' | 'assigned' | 'picked_up' | 'in_transit' | 'delivered' | 'failed';
+  podOtp: string;
+  createdAt: string;
+  deliveredAt?: string;
+}
+
+export interface PlatformDispute {
+  id: string;
+  referenceCode: string;
+  raisedBy: string;
+  reason: string;
+  status: 'open' | 'investigating' | 'resolved';
+  createdAt: string;
+}
+
+export interface PlatformCommission {
+  vertical: 'b2c_retail' | 'b2b_wholesale' | 'local_services' | 'courier_logistics';
+  commissionPercent: number;
 }

@@ -94,4 +94,27 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
     assert.equal(orders[0].totalAmount, 262);
     assert.equal(orders[0].status, 'confirmed');
   });
+
+  it('supports multi-role businesses, wholesale MOQ, local services, and hybrid courier logistics', () => {
+    const store = new CommerceStore();
+
+    // One business identity with multiple simultaneous roles
+    const sharma = store.businesses.find((b) => b.id === 'biz-sharma')!;
+    assert.ok(sharma.roles.includes('retailer'));
+    assert.ok(sharma.roles.includes('supplier'));
+    assert.ok(sharma.roles.includes('delivery_provider'));
+
+    // Separate wholesale catalog & MOQ vs retail prices
+    const wh = store.wholesaleCatalog.find((w) => w.supplierBusinessId === 'biz-agro' && w.variantId === 'var-fortune-2l')!;
+    assert.equal(wh.bulkPrice, 238);
+    assert.equal(wh.moq, 10);
+
+    // Local services (separate availability from product inventory)
+    const electrician = store.serviceOfferings.find((s) => s.category === 'electrician');
+    assert.ok(electrician && electrician.availableToday);
+
+    // Hybrid courier pool: both independent & third-party API (Porter / Shadowfax)
+    assert.ok(store.courierPartners.some((c) => c.partnerType === 'independent'));
+    assert.ok(store.courierPartners.some((c) => c.partnerType === 'third_party_api' && c.providerName === 'porter'));
+  });
 });

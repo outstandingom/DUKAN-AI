@@ -3,24 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>KiranaIQ — Local Grocery & Voice Order</title>
+  <title>DUKAN-AI — City Commerce & Voice Network</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0,0&display=swap" rel="stylesheet">
   <style>
-    :root { --bg:#F5F6F8; --surface:#FFFFFF; --text:#18181B; --muted:#71717A; --border:#E4E4E7; --green:#0C831F; --green-soft:#EBF7ED; --mic:#E65100; --mic-glow:rgba(230,81,0,0.28); --amber:#B45309; --amber-soft:#FEF3C7; --radius:14px; --nav-h:66px; }
+    :root { --bg:#F5F6F8; --surface:#FFFFFF; --text:#18181B; --muted:#71717A; --border:#E4E4E7; --green:#0C831F; --green-soft:#EBF7ED; --mic:#E65100; --mic-glow:rgba(230,81,0,0.28); --amber:#B45309; --amber-soft:#FEF3C7; --blue:#1D4ED8; --blue-soft:#DBEAFE; --radius:14px; --nav-h:66px; }
     * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
     html,body { height:100%; background:#E4E4E7; font-family:'Inter','Noto Sans Devanagari',system-ui,sans-serif; color:var(--text); -webkit-font-smoothing:antialiased; }
     .material-symbols-rounded { font-size:22px; line-height:1; user-select:none; }
     .app { width:100%; max-width:440px; height:100dvh; margin:0 auto; background:var(--bg); display:flex; flex-direction:column; position:relative; overflow:hidden; }
-    .header { background:var(--surface); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); flex-shrink:0; }
+    .header { background:var(--surface); padding:10px 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); flex-shrink:0; }
     .loc { display:flex; align-items:center; gap:6px; }
     .loc .material-symbols-rounded { color:var(--green); font-size:20px; }
     .loc-main { font-size:0.9rem; font-weight:700; letter-spacing:-0.01em; }
-    .loc-sub { font-size:0.72rem; color:var(--muted); }
-    .lang-btn { background:var(--bg); border:1px solid var(--border); padding:5px 11px; border-radius:999px; font-size:0.74rem; font-weight:600; color:var(--text); cursor:pointer; }
+    .loc-sub { font-size:0.7rem; color:var(--muted); }
+    .lang-btn { background:var(--bg); border:1px solid var(--border); padding:5px 10px; border-radius:999px; font-size:0.72rem; font-weight:600; color:var(--text); cursor:pointer; }
+    .role-strip { background:var(--surface); border-bottom:1px solid var(--border); padding:8px 12px; display:flex; gap:6px; overflow-x:auto; flex-shrink:0; scrollbar-width:none; }
+    .role-strip::-webkit-scrollbar { display:none; }
+    .role-pill { border:1px solid var(--border); background:var(--bg); color:var(--muted); padding:5px 11px; border-radius:999px; font-size:0.72rem; font-weight:600; white-space:nowrap; cursor:pointer; }
+    .role-pill.active { background:var(--green); border-color:var(--green); color:#FFFFFF; }
     .main { flex:1; overflow-y:auto; padding:14px 14px calc(var(--nav-h) + 36px); display:flex; flex-direction:column; gap:14px; -webkit-overflow-scrolling:touch; }
-    .view { display:none; flex-direction:column; gap:14px; }
+    .view { display:none; flex-direction:column; gap:12px; }
     .view.active { display:flex; }
     .search-bar { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; display:flex; align-items:center; gap:8px; }
     .search-bar:focus-within { border-color:var(--green); }
@@ -43,12 +47,12 @@
     .pill .material-symbols-rounded { font-size:14px; }
     .pill.ok { background:var(--green-soft); color:var(--green); }
     .pill.warn { background:var(--amber-soft); color:var(--amber); }
+    .pill.info { background:var(--blue-soft); color:var(--blue); }
     .delivery-tag { display:inline-flex; align-items:center; gap:4px; font-size:0.74rem; color:var(--muted); }
     .delivery-tag .material-symbols-rounded { font-size:15px; color:var(--green); }
-    .btn { height:38px; border:none; border-radius:10px; font-size:0.82rem; font-weight:700; font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:0 16px; }
+    .btn { height:38px; border:none; border-radius:10px; font-size:0.8rem; font-weight:700; font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:0 14px; }
     .btn .material-symbols-rounded { font-size:17px; }
     .btn-add { background:var(--green-soft); color:var(--green); border:1px solid #B7E4C0; }
-    .btn-add:active { background:var(--green); color:#FFF; }
     .btn-primary { background:var(--green); color:#FFFFFF; width:100%; height:44px; font-size:0.88rem; }
     .btn-call { background:var(--amber-soft); color:var(--amber); border:1px solid #FDE68A; width:100%; }
     .btn-outline { background:transparent; border:1px solid var(--border); color:var(--text); }
@@ -89,7 +93,7 @@
   <header class="header">
     <div class="loc">
       <span class="material-symbols-rounded">location_on</span>
-      <div><div class="loc-main">Bhopal, MP</div><div class="loc-sub">Nearby Kirana • 15–30 mins</div></div>
+      <div><div class="loc-main">DUKAN-AI • Bhopal</div><div class="loc-sub">City Commerce & Voice Network</div></div>
     </div>
     <div style="display:flex; align-items:center; gap:6px;">
       <button class="lang-btn" id="auth-btn" onclick="openAuth()">Login</button>
@@ -97,21 +101,33 @@
     </div>
   </header>
 
+  <!-- MULTI-ROLE ECOSYSTEM SWITCHER -->
+  <div class="role-strip">
+    <button class="role-pill active" onclick="switchRole('customer', this)">Customer</button>
+    <button class="role-pill" onclick="switchRole('retailer', this)">Retailer</button>
+    <button class="role-pill" onclick="switchRole('supplier', this)">Supplier</button>
+    <button class="role-pill" onclick="switchRole('courier', this)">Courier</button>
+    <button class="role-pill" onclick="switchRole('services', this)">Services</button>
+    <button class="role-pill" onclick="switchRole('admin', this)">Admin</button>
+  </div>
+
   <main class="main">
+    <!-- CUSTOMER: SHOP & VOICE SEARCH -->
     <section id="view-search" class="view active">
       <div class="search-bar">
         <span class="material-symbols-rounded">search</span>
-        <input id="q-input" class="search-input" placeholder="Search oil, atta, milk, shop..." value="2L Fortune oil" onkeydown="if(event.key==='Enter') runSearch(this.value)" />
+        <input id="q-input" class="search-input" placeholder="Search oil, atta, electrician, policy..." value="2L Fortune oil" onkeydown="if(event.key==='Enter') runSearch(this.value)" />
       </div>
       <div class="cat-grid">
         <button class="cat-tile active" onclick="pickCat('2L Fortune oil', this)"><div class="cat-icon"><span class="material-symbols-rounded">water_drop</span></div><span>Oil</span></button>
         <button class="cat-tile" onclick="pickCat('Aashirvaad Atta 5kg', this)"><div class="cat-icon"><span class="material-symbols-rounded">bakery_dining</span></div><span>Atta</span></button>
         <button class="cat-tile" onclick="pickCat('1L Fortune oil + delivery', this)"><div class="cat-icon"><span class="material-symbols-rounded">local_shipping</span></div><span>Delivery</span></button>
-        <button class="cat-tile" onclick="pickCat('Return policy', this)"><div class="cat-icon"><span class="material-symbols-rounded">verified_user</span></div><span>Policies</span></button>
+        <button class="cat-tile" onclick="switchRole('services', document.querySelectorAll('.role-pill')[4])"><div class="cat-icon"><span class="material-symbols-rounded">handyman</span></div><span>Services</span></button>
       </div>
       <div id="results" style="display:flex; flex-direction:column; gap:10px;"></div>
     </section>
 
+    <!-- CUSTOMER: BASKET -->
     <section id="view-cart" class="view">
       <div class="sec-label"><span>Your Basket</span><span>Live Verified</span></div>
       <div id="cart-items" style="display:flex; flex-direction:column; gap:10px;"><div class="card" style="text-align:center; padding:28px; color:var(--muted); font-size:0.85rem;">Your basket is empty</div></div>
@@ -121,29 +137,70 @@
       </div>
     </section>
 
+    <!-- CUSTOMER: ORDERS -->
     <section id="view-orders" class="view">
-      <div class="sec-label"><span>My Orders</span></div>
+      <div class="sec-label"><span>My Orders & Service Bookings</span></div>
       <div id="orders-list" style="display:flex; flex-direction:column; gap:10px;"></div>
     </section>
 
+    <!-- RETAILER WORKSPACE (Multi-Role + Incoming Orders + B2B Procurement) -->
+    <section id="view-retailer" class="view">
+      <div class="sec-label"><span>Retailer Workspace</span><span>Sharma General Store</span></div>
+      <div id="retailer-roles-card" class="card"></div>
+      <div class="sec-label"><span>Incoming B2C Orders</span></div>
+      <div id="retailer-orders" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <div class="sec-label"><span>Replenish Stock (B2B Wholesale)</span></div>
+      <div id="retailer-wholesale" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </section>
+
+    <!-- SUPPLIER / WHOLESALER WORKSPACE -->
+    <section id="view-supplier" class="view">
+      <div class="sec-label"><span>Supplier / Wholesale Depot</span><span>Bulk & MOQ</span></div>
+      <div id="supplier-catalog" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <div class="sec-label"><span>Incoming B2B Purchase Requests</span></div>
+      <div id="supplier-requests" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </section>
+
+    <!-- COURIER / LOGISTICS WORKSPACE (Independent + 3PL Porter/Shadowfax) -->
+    <section id="view-courier" class="view">
+      <div class="sec-label"><span>Courier & Logistics</span><span>Independent + 3PL</span></div>
+      <div id="courier-partners" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <div class="sec-label"><span>Delivery Assignments</span></div>
+      <div id="courier-jobs" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </section>
+
+    <!-- LOCAL SERVICES WORKSPACE -->
+    <section id="view-services" class="view">
+      <div class="sec-label"><span>Local Services (Available Today)</span><span>Bhopal</span></div>
+      <div class="search-bar">
+        <span class="material-symbols-rounded">build</span>
+        <input id="srv-input" class="search-input" placeholder="Electrician, plumber, AC repair..." oninput="loadServices(this.value)" />
+      </div>
+      <div id="services-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </section>
+
+    <!-- ADMIN & OPS WORKSPACE -->
     <section id="view-ops" class="view">
       <div class="seg">
-        <button class="seg-btn active" onclick="switchOps('ops-review', this)">Review</button>
-        <button class="seg-btn" onclick="switchOps('ops-hybrid', this)">Search</button>
-        <button class="seg-btn" onclick="switchOps('ops-eval', this)">Eval</button>
+        <button class="seg-btn active" onclick="switchOps('ops-admin', this)">Admin</button>
+        <button class="seg-btn" onclick="switchOps('ops-review', this)">Ingest</button>
+        <button class="seg-btn" onclick="switchOps('ops-eval', this)">RAG Eval</button>
       </div>
-      <div id="ops-review" class="ops-sub active">
+      <div id="ops-admin" class="ops-sub active">
+        <div class="metrics" id="admin-stats"></div>
+        <div class="sec-label"><span>Business Verification & Disputes</span></div>
+        <div id="admin-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+      <div id="ops-review" class="ops-sub">
         <div class="card"><div class="row"><span class="title">Catalog Sync</span><button class="btn btn-add" onclick="simulateIngest()">Sync</button></div><div id="ingest-msg" class="pill ok" style="display:none;"></div></div>
         <div class="sec-label"><span>Review Queue</span><span id="q-count">0 pending</span></div>
         <div id="review-list" style="display:flex; flex-direction:column; gap:10px;"></div>
-      </div>
-      <div id="ops-hybrid" class="ops-sub">
-        <div class="card"><div class="title">Hybrid RRF (BGE-M3 1024d)</div><div id="hybrid-debug" class="sub">Run a search to inspect RRF rankings and brand/variant locks.</div><div class="pill ok">Brand & Variant Lock Active</div></div>
       </div>
       <div id="ops-eval" class="ops-sub"><div class="metrics" id="eval-metrics"></div></div>
     </section>
   </main>
 
+  <!-- VOICE SHEET -->
   <div id="voice-sheet" class="backdrop" onclick="if(event.target===this) closeVoice()">
     <div class="sheet">
       <div class="handle"></div>
@@ -151,31 +208,25 @@
       <div class="cmd-grid">
         <button class="cmd-btn" onclick="runVoiceCmd('Mujhe do litre Fortune ka tel chahiye', 'search')">"2L Fortune tel"</button>
         <button class="cmd-btn" onclick="runVoiceCmd('Aashirvaad Atta 5kg', 'search')">"5kg Atta"</button>
-        <button class="cmd-btn" onclick="runVoiceCmd('Add 2L Fortune to cart', 'add')">"Add to cart"</button>
+        <button class="cmd-btn" onclick="runVoiceCmd('electrician', 'service')">"Electrician near me"</button>
         <button class="cmd-btn" onclick="runVoiceCmd('Return policy', 'search')">"Return policy"</button>
       </div>
     </div>
   </div>
 
+  <!-- AUTH SHEET -->
   <div id="auth-sheet" class="backdrop" onclick="if(event.target===this) closeAuth()">
     <div class="sheet">
       <div class="handle"></div>
-      <div class="row"><span class="title" id="auth-title">Sign In to KiranaIQ</span><button class="lang-btn" onclick="closeAuth()">Close</button></div>
+      <div class="row"><span class="title" id="auth-title">Sign In to DUKAN-AI</span><button class="lang-btn" onclick="closeAuth()">Close</button></div>
       <div id="auth-logged-in" style="display:none; flex-direction:column; gap:10px;">
-        <div class="card">
-          <div class="title" id="auth-user-name">Signed In</div>
-          <div class="sub" id="auth-user-email"></div>
-          <div class="pill ok" style="margin-top:4px;"><span class="material-symbols-rounded">verified</span>Supabase Auth Active</div>
-        </div>
+        <div class="card"><div class="title" id="auth-user-name">Signed In</div><div class="sub" id="auth-user-email"></div><div class="pill ok" style="margin-top:4px;"><span class="material-symbols-rounded">verified</span>Supabase Auth Active</div></div>
         <button class="btn btn-outline" onclick="logoutUser()">Sign Out</button>
       </div>
       <div id="auth-forms" style="display:flex; flex-direction:column; gap:10px;">
-        <div class="seg" style="grid-template-columns:1fr 1fr;">
-          <button class="seg-btn active" id="tab-login" onclick="setAuthMode('login')">Login</button>
-          <button class="seg-btn" id="tab-register" onclick="setAuthMode('register')">Register</button>
-        </div>
-        <input id="auth-name" class="search-bar" style="display:none; width:100%; font-size:0.86rem;" placeholder="Full Name (e.g. Aarav Sharma)" />
-        <input id="auth-phone" class="search-bar" style="display:none; width:100%; font-size:0.86rem;" placeholder="Phone Number (e.g. +919876543210)" />
+        <div class="seg" style="grid-template-columns:1fr 1fr;"><button class="seg-btn active" id="tab-login" onclick="setAuthMode('login')">Login</button><button class="seg-btn" id="tab-register" onclick="setAuthMode('register')">Register</button></div>
+        <input id="auth-name" class="search-bar" style="display:none; width:100%; font-size:0.86rem;" placeholder="Full Name" />
+        <input id="auth-phone" class="search-bar" style="display:none; width:100%; font-size:0.86rem;" placeholder="Phone Number" />
         <input id="auth-email" class="search-bar" style="width:100%; font-size:0.86rem;" type="email" placeholder="Email address" />
         <input id="auth-password" class="search-bar" style="width:100%; font-size:0.86rem;" type="password" placeholder="Password (min 6 characters)" />
         <div id="auth-msg" class="sub" style="color:var(--amber); display:none;"></div>
@@ -184,6 +235,7 @@
     </div>
   </div>
 
+  <!-- CALL VERIFICATION SHEET -->
   <div id="call-sheet" class="backdrop" onclick="if(event.target===this) closeCall()">
     <div class="sheet">
       <div class="handle"></div>
@@ -200,69 +252,37 @@
     <button class="nav-btn" onclick="switchView('view-cart', this)"><span class="material-symbols-rounded">shopping_basket</span><span>Basket</span><span id="cart-dot" class="badge-dot">0</span></button>
     <div class="mic-slot"><button class="mic-fab" onclick="openVoice()" aria-label="Speak"><span class="material-symbols-rounded">mic</span></button><span class="mic-label" id="mic-label">Speak</span></div>
     <button class="nav-btn" onclick="switchView('view-orders', this); loadOrders();"><span class="material-symbols-rounded">receipt_long</span><span>Orders</span></button>
-    <button class="nav-btn" onclick="switchView('view-ops', this); loadOps();"><span class="material-symbols-rounded">tune</span><span>Ops</span></button>
+    <button class="nav-btn" onclick="switchRole('admin', document.querySelectorAll('.role-pill')[5])"><span class="material-symbols-rounded">tune</span><span>Admin</span></button>
   </nav>
 </div>
 
 <script>
   const state = { hindi: false, cart: [], callTarget: null, lastSearchProducts: [], authMode: 'login', user: null, token: localStorage.getItem('kiranaiq_token') || null };
-  function openAuth() { renderAuthSheet(); document.getElementById('auth-sheet').classList.add('open'); }
-  function closeAuth() { document.getElementById('auth-sheet').classList.remove('open'); }
-  function setAuthMode(mode) {
-    state.authMode = mode;
-    document.getElementById('tab-login').classList.toggle('active', mode === 'login');
-    document.getElementById('tab-register').classList.toggle('active', mode === 'register');
-    document.getElementById('auth-name').style.display = mode === 'register' ? 'block' : 'none';
-    document.getElementById('auth-phone').style.display = mode === 'register' ? 'block' : 'none';
-    document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Sign In' : 'Create Account';
-    document.getElementById('auth-title').textContent = mode === 'login' ? 'Sign In to KiranaIQ' : 'Register on KiranaIQ';
-    document.getElementById('auth-msg').style.display = 'none';
+
+  function switchRole(role, pill) {
+    document.querySelectorAll('.role-pill').forEach(p => p.classList.remove('active'));
+    if (pill) pill.classList.add('active');
+    const map = { customer: 'view-search', retailer: 'view-retailer', supplier: 'view-supplier', courier: 'view-courier', services: 'view-services', admin: 'view-ops' };
+    switchView(map[role] || 'view-search');
+    if (role === 'retailer') loadRetailer();
+    if (role === 'supplier') loadSupplier();
+    if (role === 'courier') loadCourier();
+    if (role === 'services') loadServices('');
+    if (role === 'admin') { loadAdmin(); loadOps(); }
   }
-  function renderAuthSheet() {
-    const loggedIn = Boolean(state.user && state.token);
-    document.getElementById('auth-logged-in').style.display = loggedIn ? 'flex' : 'none';
-    document.getElementById('auth-forms').style.display = loggedIn ? 'none' : 'flex';
-    document.getElementById('auth-btn').textContent = loggedIn ? (state.user.fullName || 'Account').split(' ')[0] : 'Login';
-    if (loggedIn) {
-      document.getElementById('auth-user-name').textContent = state.user.fullName || 'KiranaIQ User';
-      document.getElementById('auth-user-email').textContent = state.user.email;
-    }
+
+  function switchView(id, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (btn) { document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
   }
-  async function submitAuth() {
-    const msg = document.getElementById('auth-msg');
-    msg.style.display = 'none';
-    const email = document.getElementById('auth-email').value.trim();
-    const password = document.getElementById('auth-password').value;
-    const fullName = document.getElementById('auth-name').value.trim();
-    const phoneNumber = document.getElementById('auth-phone').value.trim();
-    const url = state.authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, fullName, phoneNumber }),
-    });
-    const data = await res.json();
-    if (!res.ok) { msg.textContent = data.error || 'Authentication failed'; msg.style.display = 'block'; return; }
-    if (data.requiresEmailConfirmation) { msg.style.color = 'var(--green)'; msg.textContent = 'Account created! Check your email to confirm, then sign in.'; msg.style.display = 'block'; return; }
-    state.token = data.session?.accessToken || null;
-    state.user = data.user || null;
-    if (state.token) localStorage.setItem('kiranaiq_token', state.token);
-    renderAuthSheet();
-    closeAuth();
+  function switchOps(id, btn) {
+    document.querySelectorAll('.ops-sub').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
   }
-  async function logoutUser() {
-    if (state.token) await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${state.token}` } });
-    state.token = null; state.user = null; localStorage.removeItem('kiranaiq_token'); renderAuthSheet();
-  }
-  async function restoreSession() {
-    if (!state.token) return;
-    const res = await fetch('/api/auth/me', { headers: { Authorization: `Bearer ${state.token}` } });
-    if (res.ok) { const data = await res.json(); state.user = data.user; } else { state.token = null; localStorage.removeItem('kiranaiq_token'); }
-    renderAuthSheet();
-  }
-  function switchView(id, btn) { document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active')); if (btn) btn.classList.add('active'); }
-  function switchOps(id, btn) { document.querySelectorAll('.ops-sub').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
-  function toggleLang() { state.hindi = !state.hindi; document.getElementById('lang-btn').textContent = state.hindi ? 'English' : 'हिन्दी'; document.getElementById('q-input').placeholder = state.hindi ? 'तेल, आटा, दूध या दुकान खोजें...' : 'Search oil, atta, milk, shop...'; document.getElementById('mic-label').textContent = state.hindi ? 'बोलें' : 'Speak'; }
+  function toggleLang() { state.hindi = !state.hindi; document.getElementById('lang-btn').textContent = state.hindi ? 'English' : 'हिन्दी'; document.getElementById('mic-label').textContent = state.hindi ? 'बोलें' : 'Speak'; }
   function pickCat(q, btn) { document.querySelectorAll('.cat-tile').forEach(t => t.classList.remove('active')); if (btn) btn.classList.add('active'); document.getElementById('q-input').value = q; runSearch(q); }
   function openVoice() { document.getElementById('voice-text').textContent = state.hindi ? '"बोलिए, मैं सुन रहा हूँ..."' : '"Listening..."'; document.getElementById('voice-sheet').classList.add('open'); }
   function closeVoice() { document.getElementById('voice-sheet').classList.remove('open'); }
@@ -271,91 +291,189 @@
     document.getElementById('voice-text').textContent = `"${phrase}"`;
     setTimeout(async () => {
       closeVoice();
-      if (action === 'add') {
-        const top = state.lastSearchProducts.find(p => p.verificationStatus === 'verified' || p.verificationStatus === 'call_verified');
-        if (top) addToCart(top.variantId, top.shopId, `${top.variantName} (${top.packageSize}${top.unit})`, top.shopName, top.price || 265, 'Verified');
-        switchView('view-cart', document.querySelectorAll('.nav-btn')[1]);
-      } else {
-        document.getElementById('q-input').value = phrase;
-        switchView('view-search', document.querySelectorAll('.nav-btn')[0]);
-        await runSearch(phrase);
-      }
-    }, 450);
+      if (action === 'service') { switchRole('services', document.querySelectorAll('.role-pill')[4]); loadServices(phrase); }
+      else { document.getElementById('q-input').value = phrase; switchRole('customer', document.querySelectorAll('.role-pill')[0]); await runSearch(phrase); }
+    }, 400);
   }
 
+  // AUTH
+  function openAuth() { renderAuthSheet(); document.getElementById('auth-sheet').classList.add('open'); }
+  function closeAuth() { document.getElementById('auth-sheet').classList.remove('open'); }
+  function setAuthMode(mode) { state.authMode = mode; document.getElementById('tab-login').classList.toggle('active', mode === 'login'); document.getElementById('tab-register').classList.toggle('active', mode === 'register'); document.getElementById('auth-name').style.display = mode === 'register' ? 'block' : 'none'; document.getElementById('auth-phone').style.display = mode === 'register' ? 'block' : 'none'; document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Sign In' : 'Create Account'; }
+  function renderAuthSheet() {
+    const loggedIn = Boolean(state.user && state.token);
+    document.getElementById('auth-logged-in').style.display = loggedIn ? 'flex' : 'none';
+    document.getElementById('auth-forms').style.display = loggedIn ? 'none' : 'flex';
+    document.getElementById('auth-btn').textContent = loggedIn ? (state.user.fullName || 'Account').split(' ')[0] : 'Login';
+    if (loggedIn) { document.getElementById('auth-user-name').textContent = state.user.fullName || 'User'; document.getElementById('auth-user-email').textContent = state.user.email; }
+  }
+  async function submitAuth() {
+    const msg = document.getElementById('auth-msg'); msg.style.display = 'none';
+    const res = await fetch(state.authMode === 'login' ? '/api/auth/login' : '/api/auth/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: document.getElementById('auth-email').value.trim(), password: document.getElementById('auth-password').value, fullName: document.getElementById('auth-name').value.trim(), phoneNumber: document.getElementById('auth-phone').value.trim() }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.textContent = data.error || 'Auth failed'; msg.style.display = 'block'; return; }
+    if (data.requiresEmailConfirmation) { msg.style.color = 'var(--green)'; msg.textContent = 'Check your email to confirm.'; msg.style.display = 'block'; return; }
+    state.token = data.session?.accessToken || null; state.user = data.user || null;
+    if (state.token) localStorage.setItem('kiranaiq_token', state.token);
+    renderAuthSheet(); closeAuth();
+  }
+  async function logoutUser() { if (state.token) await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${state.token}` } }); state.token = null; state.user = null; localStorage.removeItem('kiranaiq_token'); renderAuthSheet(); }
+  async function restoreSession() { if (!state.token) return; const res = await fetch('/api/auth/me', { headers: { Authorization: `Bearer ${state.token}` } }); if (res.ok) state.user = (await res.json()).user; else { state.token = null; localStorage.removeItem('kiranaiq_token'); } renderAuthSheet(); }
+
+  // CUSTOMER SEARCH & ORDERS
   async function runSearch(query) {
     const out = document.getElementById('results');
     const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
     const data = await res.json();
-    const products = data.products || [];
-    const knowledge = data.knowledge || [];
+    const products = data.products || [], knowledge = data.knowledge || [];
     state.lastSearchProducts = products;
-    if (products.length) document.getElementById('hybrid-debug').innerHTML = products.slice(0, 3).map((p, idx) => `#${idx + 1} ${p.variantName} (${p.packageSize}${p.unit}) @ ${p.shopName} — RRF ${p.rrfScore}`).join('<br>');
-    if (!products.length && !knowledge.length) { out.innerHTML = `<div class="card"><div class="title">No verified match found</div><div class="sub">${data.answer || 'Try specifying brand and pack size.'}</div></div>`; return; }
-
-    let html = '';
-    if (products.length) {
-      const top = products[0];
-      html += `<div class="sec-label"><span>${top.variantName} (${top.packageSize}${top.unit})</span><span>${products.length} matches</span></div>`;
-      html += products.map(p => {
-        const isVerified = p.verificationStatus === 'verified' || p.verificationStatus === 'call_verified';
-        const statusLabel = p.verificationStatus === 'call_verified' ? 'Call Verified' : isVerified ? 'In Stock' : 'Unverified';
-        const label = `${p.variantName} (${p.packageSize}${p.unit})`;
-        return `<div class="card"><div class="row"><div class="shop-meta"><div class="shop-avatar" style="${isVerified ? '' : 'background:var(--amber-soft); color:var(--amber);'}"><span class="material-symbols-rounded">${isVerified ? 'store' : 'storefront'}</span></div><div><div class="title">${p.shopName}</div><div class="sub">${p.distanceKm} km • ${p.deliveryAvailable ? `${p.estimatedDeliveryMins}m delivery` : 'Pickup only'}</div></div></div><div class="price">₹${p.price ?? '--'}</div></div><div class="row"><span class="pill ${isVerified ? 'ok' : 'warn'}"><span class="material-symbols-rounded">${isVerified ? 'verified' : 'schedule'}</span>${statusLabel}</span>${p.deliveryAvailable ? `<span class="delivery-tag"><span class="material-symbols-rounded">local_shipping</span>Free > ₹${p.freeDeliveryMinOrder}</span>` : ''}${isVerified ? `<button class="btn btn-add" onclick="addToCart('${p.variantId}','${p.shopId}','${label.replace(/'/g, "\\'")}','${p.shopName.replace(/'/g, "\\'")}',${p.price || 0},'${statusLabel}')">ADD</button>` : ''}</div>${!isVerified ? `<button class="btn btn-call" onclick="openCall('${p.variantId}','${p.productId}','${p.shopId}','${label.replace(/'/g, "\\'")}','${p.shopName.replace(/'/g, "\\'")}')"><span class="material-symbols-rounded">call</span> Verify Live Stock</button>` : ''}</div>`;
-      }).join('');
-    }
-    if (knowledge.length) {
-      html += `<div class="sec-label"><span>Verified Shop Knowledge</span><span>${knowledge.length} docs</span></div>`;
-      html += knowledge.map(k => `<div class="card"><div class="row"><span class="title">${k.title}</span><span class="pill ok"><span class="material-symbols-rounded">verified</span>${k.verificationStatus}</span></div><div class="sub">${k.content}</div></div>`).join('');
-    }
+    if (!products.length && !knowledge.length) { out.innerHTML = `<div class="card"><div class="title">No verified match found</div><div class="sub">${data.answer || ''}</div></div>`; return; }
+    let html = products.map(p => {
+      const ok = p.verificationStatus === 'verified' || p.verificationStatus === 'call_verified';
+      const lbl = `${p.variantName} (${p.packageSize}${p.unit})`;
+      return `<div class="card"><div class="row"><div class="shop-meta"><div class="shop-avatar"><span class="material-symbols-rounded">store</span></div><div><div class="title">${p.shopName}</div><div class="sub">${lbl} • ${p.distanceKm} km</div></div></div><div class="price">₹${p.price ?? '--'}</div></div><div class="row"><span class="pill ${ok ? 'ok' : 'warn'}">${p.verificationStatus}</span>${ok ? `<button class="btn btn-add" onclick="addToCart('${p.variantId}','${p.shopId}','${lbl.replace(/'/g,"\\'")}','${p.shopName.replace(/'/g,"\\'")}',${p.price||0},'Verified')">ADD</button>` : ''}</div>${!ok ? `<button class="btn btn-call" onclick="openCall('${p.variantId}','${p.productId}','${p.shopId}','${lbl.replace(/'/g,"\\'")}','${p.shopName.replace(/'/g,"\\'")}')"><span class="material-symbols-rounded">call</span> Verify Live Stock</button>` : ''}</div>`;
+    }).join('');
+    html += knowledge.map(k => `<div class="card"><div class="row"><span class="title">${k.title}</span><span class="pill ok">${k.verificationStatus}</span></div><div class="sub">${k.content}</div></div>`).join('');
     out.innerHTML = html;
   }
 
   async function openCall(variantId, productId, shopId, itemLabel, shopName) {
     state.callTarget = { variantId, productId, shopId, itemLabel, shopName, price: 262 };
-    const sheet = document.getElementById('call-sheet'), bar = document.getElementById('call-bar'), msg = document.getElementById('call-msg'), done = document.getElementById('call-done'), btn = document.getElementById('call-btn');
-    sheet.classList.add('open'); bar.style.width = '25%'; bar.style.background = 'var(--mic)'; msg.textContent = `Calling ${shopName}...`; done.style.display = 'none'; btn.style.display = 'none';
-    setTimeout(() => { bar.style.width = '65%'; msg.textContent = 'Confirming stock & price via Exotel...'; }, 600);
+    document.getElementById('call-sheet').classList.add('open');
+    document.getElementById('call-bar').style.width = '50%';
     const res = await fetch('/api/call/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopId, productId, variantId }) });
     const data = await res.json(); state.callTarget.price = data.updatedPrice || 262;
-    setTimeout(() => { bar.style.width = '100%'; bar.style.background = 'var(--green)'; msg.textContent = 'Live stock confirmed'; done.innerHTML = `<span class="material-symbols-rounded">verified</span> In Stock (${data.updatedStock}) • ₹${state.callTarget.price} • Call Verified`; done.style.display = 'inline-flex'; btn.textContent = `Add to Basket • ₹${state.callTarget.price}`; btn.style.display = 'flex'; runSearch(document.getElementById('q-input').value); }, 1200);
+    document.getElementById('call-bar').style.width = '100%';
+    document.getElementById('call-done').textContent = `In Stock (${data.updatedStock}) • ₹${state.callTarget.price}`;
+    document.getElementById('call-done').style.display = 'inline-flex';
+    document.getElementById('call-btn').style.display = 'flex';
+    runSearch(document.getElementById('q-input').value);
   }
   function closeCall() { document.getElementById('call-sheet').classList.remove('open'); }
-  function confirmCallItem() { if (!state.callTarget) return; const t = state.callTarget; addToCart(t.variantId, t.shopId, t.itemLabel, t.shopName, t.price, 'Call Verified'); closeCall(); }
+  function confirmCallItem() { const t = state.callTarget; if (t) addToCart(t.variantId, t.shopId, t.itemLabel, t.shopName, t.price, 'Call Verified'); closeCall(); }
   function addToCart(variantId, shopId, name, shop, price, status) { state.cart.push({ variantId, shopId, name, shop, price, status }); renderCart(); const dot = document.getElementById('cart-dot'); dot.textContent = state.cart.length; dot.classList.add('show'); }
   function renderCart() {
     const list = document.getElementById('cart-items'), box = document.getElementById('checkout-card');
-    if (!state.cart.length) { list.innerHTML = `<div class="card" style="text-align:center; padding:28px; color:var(--muted); font-size:0.85rem;">Your basket is empty</div>`; box.style.display = 'none'; return; }
+    if (!state.cart.length) { list.innerHTML = `<div class="card" style="text-align:center; padding:28px; color:var(--muted);">Your basket is empty</div>`; box.style.display = 'none'; return; }
     let total = 0;
     list.innerHTML = state.cart.map(c => { total += c.price; return `<div class="card"><div class="row"><span class="title">${c.name}</span><span class="title">₹${c.price}</span></div><div class="row"><span class="sub">${c.shop}</span><span class="pill ok">${c.status}</span></div></div>`; }).join('');
     document.getElementById('cart-total').textContent = '₹' + total; box.style.display = 'flex';
   }
   async function placeOrder() {
-    if (!state.cart.length) return;
     const headers = { 'Content-Type': 'application/json' };
     if (state.token) headers.Authorization = `Bearer ${state.token}`;
     const res = await fetch('/api/orders', { method: 'POST', headers, body: JSON.stringify({ items: state.cart.map(c => ({ shopId: c.shopId, variantId: c.variantId, quantity: 1 })) }) });
-    if (!res.ok) { const err = await res.json(); alert(err.error || 'Order validation failed'); return; }
+    if (!res.ok) { alert((await res.json()).error); return; }
     state.cart = []; renderCart(); document.getElementById('cart-dot').classList.remove('show'); await loadOrders(); switchView('view-orders', document.querySelectorAll('.nav-btn')[2]);
   }
   async function loadOrders() {
-    const res = await fetch('/api/orders'); const data = await res.json();
-    document.getElementById('orders-list').innerHTML = (data.orders || []).map(o => `<div class="card"><div class="row"><span class="title">#${o.orderCode}</span><span class="pill ok"><span class="material-symbols-rounded">check_circle</span>${o.status} • ₹${o.totalAmount}</span></div><div class="sub">${o.shopName} • ${o.items.map(i => i.label).join(', ')}</div></div>`).join('');
+    const [ordRes, bkRes] = await Promise.all([fetch('/api/orders'), fetch('/api/services/bookings')]);
+    const orders = (await ordRes.json()).orders || [];
+    const bookings = (await bkRes.json()).bookings || [];
+    document.getElementById('orders-list').innerHTML =
+      orders.map(o => `<div class="card"><div class="row"><span class="title">#${o.orderCode}</span><span class="pill ok">${o.status} • ₹${o.totalAmount}</span></div><div class="sub">${o.shopName} • ${o.items.map(i=>i.label).join(', ')}</div></div>`).join('') +
+      bookings.map(b => `<div class="card"><div class="row"><span class="title">#${b.bookingCode}</span><span class="pill info">${b.status} • ₹${b.estimatedFee}</span></div><div class="sub">${b.serviceTitle} (${b.providerName}) • ${b.scheduledSlot}</div></div>`).join('');
   }
-  async function simulateIngest() {
-    const res = await fetch('/api/ops/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    const data = await res.json(); const el = document.getElementById('ingest-msg'); el.style.display = 'inline-flex'; el.innerHTML = `<span class="material-symbols-rounded">check_circle</span> ${data.syncedCount} synced • ${data.queuedForReviewCount} queued`; await loadOps();
-  }
-  async function loadOps() {
-    const [revRes, evalRes] = await Promise.all([fetch('/api/ops/review'), fetch('/api/ops/eval')]);
-    const rev = await revRes.json(), ev = await evalRes.json();
-    document.getElementById('q-count').textContent = `${rev.pendingCount} pending`;
-    document.getElementById('review-list').innerHTML = (rev.items || []).map(item => `<div class="card"><div class="row"><span class="title">"${item.rawName}"</span><span class="pill ${item.status === 'pending' ? 'warn' : 'ok'}">${item.status === 'pending' ? item.confidence : item.status}</span></div><div class="sub">→ ${item.suggestedLabel}</div>${item.status === 'pending' ? `<div class="row"><button class="btn btn-add" style="flex:1;" onclick="resolveItem('${item.id}', 'approved')">Approve</button><button class="btn btn-outline" style="flex:1;" onclick="resolveItem('${item.id}', 'rejected')">Reject</button></div>` : ''}</div>`).join('');
-    document.getElementById('eval-metrics').innerHTML = `<div class="metric"><div class="sub">Recall@5</div><div class="metric-val">${(ev.recallAt5 * 100).toFixed(1)}%</div></div><div class="metric"><div class="sub">Precision@5</div><div class="metric-val">${(ev.precisionAt5 * 100).toFixed(1)}%</div></div><div class="metric"><div class="sub">Wrong Brand</div><div class="metric-val">${(ev.wrongBrandRate * 100).toFixed(1)}%</div></div><div class="metric"><div class="sub">Grounded</div><div class="metric-val">${(ev.groundedRate * 100).toFixed(1)}%</div></div>`;
-  }
-  async function resolveItem(id, decision) { await fetch(`/api/ops/review/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }) }); await loadOps(); }
 
-  restoreSession(); runSearch('2L Fortune oil'); loadOrders(); loadOps();
+  // RETAILER
+  async function loadRetailer() {
+    const [bizRes, ordRes, whRes] = await Promise.all([fetch('/api/businesses'), fetch('/api/orders'), fetch('/api/businesses/wholesale/catalog')]);
+    const biz = ((await bizRes.json()).businesses || []).find(b => b.id === 'biz-sharma');
+    document.getElementById('retailer-roles-card').innerHTML = `
+      <div class="row"><span class="title">${biz.name}</span><span class="pill ok">${biz.verificationStatus}</span></div>
+      <div class="sub">Active Roles: ${biz.roles.join(' · ')}</div>`;
+    const orders = (await ordRes.json()).orders || [];
+    document.getElementById('retailer-orders').innerHTML = orders.slice(0, 3).map(o => `
+      <div class="card">
+        <div class="row"><span class="title">#${o.orderCode} • ₹${o.totalAmount}</span><span class="pill info">${o.status}</span></div>
+        <div class="sub">${o.items.map(i=>i.label).join(', ')}</div>
+        ${o.status === 'confirmed' ? `<div class="row"><button class="btn btn-add" style="flex:1;" onclick="updateOrderStatus('${o.id}','accepted')">Accept & Dispatch</button><button class="btn btn-outline" style="flex:1;" onclick="updateOrderStatus('${o.id}','rejected')">Reject</button></div>` : ''}
+      </div>`).join('');
+    const wh = (await whRes.json()).items || [];
+    document.getElementById('retailer-wholesale').innerHTML = wh.map(w => `
+      <div class="card">
+        <div class="row"><span class="title">${w.variantLabel}</span><span class="price">₹${w.bulkPrice}/u</span></div>
+        <div class="row"><span class="sub">${w.supplierName} • MOQ ${w.moq}</span><button class="btn btn-add" onclick="createB2B('${w.id}',${w.moq})">Order ${w.moq}</button></div>
+      </div>`).join('');
+  }
+  async function updateOrderStatus(id, status) { await fetch(`/api/orders/${id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }); loadRetailer(); }
+  async function createB2B(wholesaleItemId, quantity) { await fetch('/api/procurement', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ buyerBusinessId: 'biz-gupta', wholesaleItemId, quantity }) }); alert('B2B Procurement Request sent to Supplier!'); }
+
+  // SUPPLIER
+  async function loadSupplier() {
+    const [whRes, reqRes] = await Promise.all([fetch('/api/businesses/wholesale/catalog'), fetch('/api/procurement')]);
+    document.getElementById('supplier-catalog').innerHTML = ((await whRes.json()).items || []).map(w => `
+      <div class="card"><div class="row"><span class="title">${w.variantLabel}</span><span class="price">₹${w.bulkPrice}</span></div><div class="sub">${w.supplierName} • MOQ ${w.moq} • Stock ${w.warehouseStock}</div></div>`).join('');
+    document.getElementById('supplier-requests').innerHTML = ((await reqRes.json()).requests || []).map(r => `
+      <div class="card">
+        <div class="row"><span class="title">#${r.requestCode} • ${r.buyerName}</span><span class="pill warn">${r.status}</span></div>
+        <div class="sub">${r.variantLabel} × ${r.quantity} = ₹${r.totalAmount}</div>
+        ${r.status === 'requested' ? `<div class="row"><button class="btn btn-add" style="flex:1;" onclick="updateB2B('${r.id}','dispatched')">Accept & Dispatch</button><button class="btn btn-outline" style="flex:1;" onclick="updateB2B('${r.id}','rejected')">Reject</button></div>` : ''}
+      </div>`).join('');
+  }
+  async function updateB2B(id, status) { await fetch(`/api/procurement/${id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }); loadSupplier(); }
+
+  // COURIER
+  async function loadCourier() {
+    const [pRes, jRes] = await Promise.all([fetch('/api/logistics/partners'), fetch('/api/logistics/assignments')]);
+    document.getElementById('courier-partners').innerHTML = ((await pRes.json()).partners || []).map(p => `
+      <div class="card"><div class="row"><span class="title">${p.displayName}</span><span class="pill info">${p.partnerType}</span></div><div class="sub">${p.providerName} • ${p.vehicleType} • Earnings ₹${p.totalEarningsInr}</div></div>`).join('');
+    document.getElementById('courier-jobs').innerHTML = ((await jRes.json()).assignments || []).map(j => `
+      <div class="card">
+        <div class="row"><span class="title">#${j.assignmentCode} • ₹${j.payoutInr}</span><span class="pill ok">${j.status}</span></div>
+        <div class="sub">${j.pickupAddress} → ${j.dropoffAddress}</div>
+        ${j.status === 'open' ? `<div class="row"><button class="btn btn-add" style="flex:1;" onclick="courierAct('${j.id}','accept','cour-1')">Accept (Independent)</button><button class="btn btn-outline" style="flex:1;" onclick="courierAct('${j.id}','accept','cour-3')">Dispatch Porter</button></div>` : ''}
+        ${j.status === 'assigned' ? `<button class="btn btn-add" onclick="courierAct('${j.id}','pickup')">Confirm Pickup</button>` : ''}
+        ${j.status === 'picked_up' ? `<button class="btn btn-primary" onclick="courierAct('${j.id}','deliver')">Complete Delivery (OTP ${j.podOtp})</button>` : ''}
+      </div>`).join('');
+  }
+  async function courierAct(id, action, courierPartnerId) { await fetch(`/api/logistics/assignments/${id}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ courierPartnerId }) }); loadCourier(); }
+
+  // LOCAL SERVICES
+  async function loadServices(q) {
+    const res = await fetch(`/api/services?q=${encodeURIComponent(q || '')}`);
+    const items = (await res.json()).services || [];
+    document.getElementById('services-list').innerHTML = items.map(s => `
+      <div class="card">
+        <div class="row"><span class="title">${s.title}</span><span class="price">₹${s.baseVisitFee}</span></div>
+        <div class="sub">${s.providerName} • ${s.locality} (${s.distanceKm} km)</div>
+        <div class="row"><span class="pill ok">${s.availableToday ? 'Available Today' : 'Next Day'}</span><button class="btn btn-add" onclick="bookService('${s.id}')">Book Now</button></div>
+      </div>`).join('');
+  }
+  async function bookService(serviceId) {
+    await fetch('/api/services/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ serviceId }) });
+    await loadOrders(); switchView('view-orders', document.querySelectorAll('.nav-btn')[2]);
+  }
+
+  // ADMIN & OPS
+  async function loadAdmin() {
+    const data = await (await fetch('/api/admin/overview')).json();
+    const s = data.stats;
+    document.getElementById('admin-stats').innerHTML = `
+      <div class="metric"><div class="sub">Businesses</div><div class="metric-val">${s.totalBusinesses}</div></div>
+      <div class="metric"><div class="sub">Pending Verify</div><div class="metric-val">${s.pendingVerifications}</div></div>
+      <div class="metric"><div class="sub">B2C / B2B</div><div class="metric-val">${s.b2cOrders} / ${s.b2bProcurements}</div></div>
+      <div class="metric"><div class="sub">Open Deliveries</div><div class="metric-val">${s.openDeliveries}</div></div>`;
+    document.getElementById('admin-list').innerHTML =
+      data.businesses.filter(b => b.verificationStatus === 'pending').map(b => `<div class="card"><div class="row"><span class="title">${b.name}</span><button class="btn btn-add" onclick="verifyBiz('${b.id}')">Verify</button></div><div class="sub">${b.locality} • Roles: ${b.roles.join(', ')}</div></div>`).join('') +
+      data.disputes.map(d => `<div class="card"><div class="row"><span class="title">Dispute #${d.referenceCode}</span><span class="pill warn">${d.status}</span></div><div class="sub">${d.reason}</div>${d.status==='open'?`<button class="btn btn-outline" onclick="resolveDispute('${d.id}')">Resolve</button>`:''}</div>`).join('');
+  }
+  async function verifyBiz(id) { await fetch(`/api/admin/businesses/${id}/verify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'verified' }) }); loadAdmin(); }
+  async function resolveDispute(id) { await fetch(`/api/admin/disputes/${id}/resolve`, { method: 'POST' }); loadAdmin(); }
+
+  async function simulateIngest() { const data = await (await fetch('/api/ops/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json(); const el = document.getElementById('ingest-msg'); el.style.display = 'inline-flex'; el.textContent = `${data.syncedCount} synced • ${data.queuedForReviewCount} queued`; loadOps(); }
+  async function loadOps() {
+    const [rev, ev] = await Promise.all([fetch('/api/ops/review').then(r=>r.json()), fetch('/api/ops/eval').then(r=>r.json())]);
+    document.getElementById('q-count').textContent = `${rev.pendingCount} pending`;
+    document.getElementById('review-list').innerHTML = (rev.items || []).map(item => `<div class="card"><div class="row"><span class="title">"${item.rawName}"</span><span class="pill ${item.status==='pending'?'warn':'ok'}">${item.status}</span></div><div class="sub">→ ${item.suggestedLabel}</div>${item.status==='pending'?`<div class="row"><button class="btn btn-add" style="flex:1;" onclick="resolveItem('${item.id}','approved')">Approve</button><button class="btn btn-outline" style="flex:1;" onclick="resolveItem('${item.id}','rejected')">Reject</button></div>`:''}</div>`).join('');
+    document.getElementById('eval-metrics').innerHTML = `<div class="metric"><div class="sub">Recall@5</div><div class="metric-val">${(ev.recallAt5*100).toFixed(1)}%</div></div><div class="metric"><div class="sub">Precision@5</div><div class="metric-val">${(ev.precisionAt5*100).toFixed(1)}%</div></div><div class="metric"><div class="sub">Wrong Brand</div><div class="metric-val">${(ev.wrongBrandRate*100).toFixed(1)}%</div></div><div class="metric"><div class="sub">Grounded</div><div class="metric-val">${(ev.groundedRate*100).toFixed(1)}%</div></div>`;
+  }
+  async function resolveItem(id, decision) { await fetch(`/api/ops/review/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }) }); loadOps(); }
+
+  restoreSession(); runSearch('2L Fortune oil'); loadOrders();
 </script>
 </body>
 </html>

@@ -1,20 +1,29 @@
 import type {
+  B2BProcurementRequest,
   Brand,
   CallVerificationResult,
   Category,
+  CourierPartner,
   DataSource,
+  DeliveryAssignment,
   HumanReviewItem,
   IngestionJob,
   KnowledgeChunk,
   KnowledgeDocument,
+  MultiRoleBusiness,
   OrderRecord,
+  PlatformCommission,
+  PlatformDispute,
   Product,
   ProductAlias,
   ProductPrice,
   ProductVariant,
+  ServiceBooking,
+  ServiceOffering,
   Shop,
   ShopInventory,
   UnitType,
+  WholesaleCatalogItem,
 } from '../types/domain.ts';
 import {
   EMBEDDING_MODEL_NAME,
@@ -38,6 +47,15 @@ export class CommerceStore {
   readonly reviewQueue: HumanReviewItem[] = [];
   readonly callVerifications: CallVerificationResult[] = [];
   readonly orders: OrderRecord[] = [];
+  readonly businesses: MultiRoleBusiness[] = [];
+  readonly wholesaleCatalog: WholesaleCatalogItem[] = [];
+  readonly procurementRequests: B2BProcurementRequest[] = [];
+  readonly serviceOfferings: ServiceOffering[] = [];
+  readonly serviceBookings: ServiceBooking[] = [];
+  readonly courierPartners: CourierPartner[] = [];
+  readonly deliveryAssignments: DeliveryAssignment[] = [];
+  readonly disputes: PlatformDispute[] = [];
+  readonly commissions: PlatformCommission[] = [];
 
   private readonly embedder: EmbeddingGenerationService;
 
@@ -175,6 +193,63 @@ export class CommerceStore {
       id: 'ord-8412', orderCode: 'KIQ-8412', customerId: 'cust-1', shopId: 'shop-gupta', shopName: 'Gupta Kirana',
       items: [{ variantId: 'var-aashirvaad-5kg', label: 'Aashirvaad Atta 5kg', quantity: 1, unitPrice: 245, verificationSource: 'pos_sync' }],
       totalAmount: 245, status: 'delivered', createdAt: '2026-11-27T14:20:00.000Z',
+    });
+
+    // Multi-role businesses (one identity -> multiple active roles)
+    this.businesses.push(
+      { id: 'biz-gupta', name: 'Gupta Kirana', city: 'Bhopal', locality: 'Arera Colony', verificationStatus: 'verified', roles: ['retailer', 'inventory_manager'], linkedShopId: 'shop-gupta' },
+      { id: 'biz-sharma', name: 'Sharma General Store & Wholesale', city: 'Bhopal', locality: 'MP Nagar', verificationStatus: 'verified', roles: ['retailer', 'supplier', 'delivery_provider', 'inventory_manager'], linkedShopId: 'shop-sharma' },
+      { id: 'biz-agro', name: 'Bhopal Agro Wholesale Depot', city: 'Bhopal', locality: 'Karond Mandi', verificationStatus: 'verified', roles: ['supplier', 'inventory_manager'] },
+      { id: 'biz-ramesh', name: 'Ramesh Electricals & AC Care', city: 'Bhopal', locality: 'Arera Colony', verificationStatus: 'verified', roles: ['service_provider'] },
+      { id: 'biz-fresh-pending', name: 'Narmada Provision & Mart', city: 'Bhopal', locality: 'Shahpura', verificationStatus: 'pending', roles: ['retailer'] }
+    );
+
+    // Wholesale catalog & MOQ (separate from retail prices)
+    this.wholesaleCatalog.push(
+      { id: 'wh-1', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-fortune-2l', variantLabel: 'Fortune Sunlite Oil (2L)', bulkPrice: 238, moq: 10, warehouseStock: 240, updatedAt: now },
+      { id: 'wh-2', supplierBusinessId: 'biz-sharma', supplierName: 'Sharma General Store & Wholesale', variantId: 'var-fortune-2l', variantLabel: 'Fortune Sunlite Oil (2L)', bulkPrice: 244, moq: 5, warehouseStock: 60, updatedAt: now },
+      { id: 'wh-3', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-aashirvaad-5kg', variantLabel: 'Aashirvaad Shudh Chakki Atta (5kg)', bulkPrice: 218, moq: 10, warehouseStock: 180, updatedAt: now },
+      { id: 'wh-4', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-tata-salt-1kg', variantLabel: 'Tata Salt Iodized (1kg)', bulkPrice: 23, moq: 20, warehouseStock: 500, updatedAt: now }
+    );
+
+    this.procurementRequests.push({
+      id: 'b2b-101', requestCode: 'B2B-101', buyerBusinessId: 'biz-gupta', buyerName: 'Gupta Kirana',
+      supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot',
+      variantId: 'var-fortune-2l', variantLabel: 'Fortune Sunlite Oil (2L)', quantity: 10, unitBulkPrice: 238,
+      totalAmount: 2380, status: 'requested', createdAt: now,
+    });
+
+    // Local Services (separate category & availability)
+    this.serviceOfferings.push(
+      { id: 'srv-elec-1', providerBusinessId: 'biz-ramesh', providerName: 'Ramesh Electricals & AC Care', category: 'electrician', title: 'Home Electrician & Wiring Repair', locality: 'Arera Colony', distanceKm: 0.6, baseVisitFee: 199, availableToday: true, verificationStatus: 'verified' },
+      { id: 'srv-ac-1', providerBusinessId: 'biz-ramesh', providerName: 'Ramesh Electricals & AC Care', category: 'ac_repair', title: 'Split / Window AC Service & Gas Refill', locality: 'Arera Colony', distanceKm: 0.6, baseVisitFee: 399, availableToday: true, verificationStatus: 'verified' },
+      { id: 'srv-plumb-1', providerBusinessId: 'biz-sharma', providerName: 'Bhopal QuickFix Plumbers', category: 'plumber', title: 'Pipe Leak & Tap Fitting', locality: 'MP Nagar', distanceKm: 1.1, baseVisitFee: 149, availableToday: true, verificationStatus: 'call_verified' }
+    );
+
+    // Couriers: Independent + Business Fleet + 3PL APIs (Porter / Dunzo / Shadowfax)
+    this.courierPartners.push(
+      { id: 'cour-1', partnerType: 'independent', providerName: 'internal', displayName: 'Vikram Patel (Independent)', vehicleType: 'bike', city: 'Bhopal', isAvailable: true, totalEarningsInr: 1240 },
+      { id: 'cour-2', partnerType: 'business_fleet', providerName: 'internal', displayName: 'Sharma Store Fleet #1', vehicleType: 'e-scooter', city: 'Bhopal', isAvailable: true, totalEarningsInr: 860 },
+      { id: 'cour-3', partnerType: 'third_party_api', providerName: 'porter', displayName: 'Porter 2-Wheeler Express', vehicleType: 'bike', city: 'Bhopal', isAvailable: true, totalEarningsInr: 0 },
+      { id: 'cour-4', partnerType: 'third_party_api', providerName: 'shadowfax', displayName: 'Shadowfax Hyperlocal', vehicleType: 'bike', city: 'Bhopal', isAvailable: true, totalEarningsInr: 0 }
+    );
+
+    this.deliveryAssignments.push({
+      id: 'del-501', assignmentCode: 'DEL-501', sourceType: 'b2c_order', sourceId: 'ord-8412',
+      courierPartnerId: null, courierName: null, providerMode: 'independent',
+      pickupAddress: 'Gupta Kirana, Arera Colony', dropoffAddress: 'E-5/22, Arera Colony, Bhopal',
+      payoutInr: 45, status: 'open', podOtp: '4821', createdAt: now,
+    });
+
+    this.commissions.push(
+      { vertical: 'b2c_retail', commissionPercent: 3.5 },
+      { vertical: 'b2b_wholesale', commissionPercent: 1.5 },
+      { vertical: 'local_services', commissionPercent: 8.0 },
+      { vertical: 'courier_logistics', commissionPercent: 5.0 }
+    );
+
+    this.disputes.push({
+      id: 'disp-1', referenceCode: 'KIQ-8412', raisedBy: 'Customer', reason: 'Damaged outer pouch reported', status: 'open', createdAt: now,
     });
   }
 }

@@ -31,5 +31,34 @@ export function createOrdersRouter(
     }
   });
 
+  // Retailer accepts, rejects, or dispatches a B2C order (and dispatches to courier pool)
+  router.post('/:id/status', (req, res) => {
+    const order = store.orders.find((o) => o.id === req.params.id);
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    const status = req.body?.status;
+    if (!['accepted', 'rejected', 'dispatched', 'delivered'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid order status' });
+    }
+    order.status = status;
+    if (status === 'accepted') {
+      store.deliveryAssignments.unshift({
+        id: `del-${Date.now()}`,
+        assignmentCode: `DEL-${Math.floor(500 + Math.random() * 499)}`,
+        sourceType: 'b2c_order',
+        sourceId: order.id,
+        courierPartnerId: null,
+        courierName: null,
+        providerMode: 'independent',
+        pickupAddress: `${order.shopName}, Bhopal`,
+        dropoffAddress: 'Customer Address, Bhopal',
+        payoutInr: 45,
+        status: 'open',
+        podOtp: String(Math.floor(1000 + Math.random() * 9000)),
+        createdAt: new Date().toISOString(),
+      });
+    }
+    res.json({ order });
+  });
+
   return router;
 }
