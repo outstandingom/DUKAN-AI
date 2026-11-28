@@ -1,0 +1,124 @@
+export type RoleMode = 'customer' | 'retailer' | 'supplier' | 'courier' | 'services' | 'admin';
+export type CustomerTab = 'shop' | 'cart' | 'orders';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+}
+
+export interface ProductMatch {
+  variantId: string;
+  productId: string;
+  canonicalName: string;
+  brandName: string;
+  variantName: string;
+  packageSize: number;
+  unit: string;
+  shopId: string;
+  shopName: string;
+  distanceKm: number;
+  deliveryAvailable: boolean;
+  price: number | null;
+  verificationStatus: 'verified' | 'call_verified' | 'stale' | 'unverified';
+}
+
+export interface RetrievedKnowledge {
+  documentId: string;
+  title: string;
+  content: string;
+  verificationStatus: string;
+}
+
+export interface SearchResponse {
+  products: ProductMatch[];
+  knowledge: RetrievedKnowledge[];
+  answer: string;
+}
+
+export interface CartItem {
+  variantId: string;
+  shopId: string;
+  name: string;
+  shop: string;
+  price: number;
+  status: string;
+}
+
+export interface OrderRecord {
+  id: string;
+  orderCode: string;
+  shopName: string;
+  items: Array<{ label: string; quantity: number; unitPrice: number }>;
+  totalAmount: number;
+  status: string;
+}
+
+export interface BusinessProfile {
+  id: string;
+  name: string;
+  locality: string;
+  verificationStatus: string;
+  roles: string[];
+}
+
+export interface WholesaleItem {
+  id: string;
+  supplierBusinessId: string;
+  supplierName: string;
+  variantLabel: string;
+  bulkPrice: number;
+  moq: number;
+  warehouseStock: number;
+}
+
+export interface B2BRequest {
+  id: string;
+  requestCode: string;
+  buyerName: string;
+  variantLabel: string;
+  quantity: number;
+  totalAmount: number;
+  status: string;
+}
+
+export interface CourierPartner {
+  id: string;
+  partnerType: string;
+  providerName: string;
+  displayName: string;
+  vehicleType: string;
+  totalEarningsInr: number;
+}
+
+export interface DeliveryAssignment {
+  id: string;
+  assignmentCode: string;
+  pickupAddress: string;
+  dropoffAddress: string;
+  payoutInr: number;
+  status: string;
+  podOtp: string;
+}
+
+export interface ServiceOffering {
+  id: string;
+  providerName: string;
+  category: string;
+  title: string;
+  locality: string;
+  distanceKm: number;
+  baseVisitFee: number;
+  availableToday: boolean;
+}
+
+export interface ServiceBooking {
+  id: string;
+  bookingCode: string;
+  serviceTitle: string;
+  providerName: string;
+  scheduledSlot: string;
+  estimatedFee: number;
+  status: string;
+}
