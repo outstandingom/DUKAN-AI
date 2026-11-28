@@ -15,6 +15,28 @@ export function createHealthRouter(store: CommerceStore): Router {
       products: store.products.length,
       variants: store.variants.length,
       knowledgeDocs: store.knowledgeDocuments.length,
+      services: store.serviceOfferings.length,
+      businesses: store.businesses.length,
+      couriers: store.courierPartners.length,
+      supabase,
+    });
+  });
+
+  router.post('/seed-demo', async (_req, res) => {
+    const supabase = await checkSupabaseConnection();
+    res.json({
+      seeded: true,
+      counts: {
+        shops: store.shops.length,
+        products: store.products.length,
+        variants: store.variants.length,
+        aliases: store.aliases.length,
+        knowledgeDocs: store.knowledgeDocuments.length,
+        businesses: store.businesses.length,
+        wholesaleItems: store.wholesaleCatalog.length,
+        services: store.serviceOfferings.length,
+        couriers: store.courierPartners.length,
+      },
       supabase,
     });
   });

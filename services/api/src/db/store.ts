@@ -223,7 +223,9 @@ export class CommerceStore {
     this.serviceOfferings.push(
       { id: 'srv-elec-1', providerBusinessId: 'biz-ramesh', providerName: 'Ramesh Electricals & AC Care', category: 'electrician', title: 'Home Electrician & Wiring Repair', locality: 'Arera Colony', distanceKm: 0.6, baseVisitFee: 199, availableToday: true, verificationStatus: 'verified' },
       { id: 'srv-ac-1', providerBusinessId: 'biz-ramesh', providerName: 'Ramesh Electricals & AC Care', category: 'ac_repair', title: 'Split / Window AC Service & Gas Refill', locality: 'Arera Colony', distanceKm: 0.6, baseVisitFee: 399, availableToday: true, verificationStatus: 'verified' },
-      { id: 'srv-plumb-1', providerBusinessId: 'biz-sharma', providerName: 'Bhopal QuickFix Plumbers', category: 'plumber', title: 'Pipe Leak & Tap Fitting', locality: 'MP Nagar', distanceKm: 1.1, baseVisitFee: 149, availableToday: true, verificationStatus: 'call_verified' }
+      { id: 'srv-plumb-1', providerBusinessId: 'biz-sharma', providerName: 'Bhopal QuickFix Plumbers', category: 'plumber', title: 'Pipe Leak & Tap Fitting', locality: 'MP Nagar', distanceKm: 1.1, baseVisitFee: 149, availableToday: true, verificationStatus: 'call_verified' },
+      { id: 'srv-mech-1', providerBusinessId: 'biz-sharma', providerName: 'MP Nagar Auto & Two-Wheeler Care', category: 'mechanic', title: 'Two-Wheeler & Car Breakdown Service', locality: 'MP Nagar', distanceKm: 1.3, baseVisitFee: 249, availableToday: true, verificationStatus: 'verified' },
+      { id: 'srv-salon-1', providerBusinessId: 'biz-gupta', providerName: 'Arera Grooming & Home Salon', category: 'salon', title: 'Home Haircut & Grooming Package', locality: 'Arera Colony', distanceKm: 0.5, baseVisitFee: 299, availableToday: true, verificationStatus: 'verified' }
     );
 
     // Couriers: Independent + Business Fleet + 3PL APIs (Porter / Dunzo / Shadowfax)
