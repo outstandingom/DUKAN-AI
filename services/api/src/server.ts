@@ -29,8 +29,30 @@ export function createApp() {
   const app = express();
   const store = new CommerceStore();
 
-  app.use(express.json({ limit: '2mb' }));
+  // CORS for Vercel frontend -> Render backend cross-origin calls
+  app.use((req, res, next) => {
+    const allowedOrigin = process.env.CORS_ORIGIN?.trim() || '*';
+    res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(204);
+    }
+    next();
+  });
+
+  app.use(express.json({ limit: '5mb' }));
   app.use(express.static(webRoot));
+
+  // Root /ping for Render health check & UptimeRobot keep-alive
+  app.get('/ping', (_req, res) => {
+    res.json({
+      status: 'pong',
+      service: 'dukan-ai-backend',
+      uptimeSeconds: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    });
+  });
 
   // 12-Module Multi-Sided City Commerce API
   app.use('/api', createHealthRouter(store));

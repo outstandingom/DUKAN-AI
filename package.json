@@ -6,6 +6,7 @@
   "description": "KiranaIQ — Data-driven local commerce intelligence, hybrid RAG, and voice order platform",
   "scripts": {
     "build": "tsc -p services/api/tsconfig.json && tsc -p apps/web/tsconfig.json && vite build apps/web",
+    "build:api": "tsc -p services/api/tsconfig.json",
     "start": "node --experimental-strip-types services/api/src/server.ts",
     "dev": "node --watch --experimental-strip-types services/api/src/server.ts",
     "dev:web": "vite apps/web",

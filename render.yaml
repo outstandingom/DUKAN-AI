@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: dukan-ai-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build:api
+    startCommand: npm start
+    healthCheckPath: /ping
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false

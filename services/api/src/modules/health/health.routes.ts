@@ -5,6 +5,15 @@ import { checkSupabaseConnection } from '../../db/supabase.ts';
 export function createHealthRouter(store: CommerceStore): Router {
   const router = Router();
 
+  router.get('/ping', (_req, res) => {
+    res.json({
+      status: 'pong',
+      service: 'dukan-ai-backend',
+      uptimeSeconds: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   router.get('/health', async (_req, res) => {
     const supabase = await checkSupabaseConnection();
     res.json({
