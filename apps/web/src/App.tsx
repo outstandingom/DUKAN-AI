@@ -144,7 +144,12 @@ export function App() {
             onSearch={runSearch}
             onAddToCart={(p) => addToCart(p)}
             onOpenCall={handleOpenCall}
-            onOpenServices={() => setRole('services')}
+            onOpenServices={(q) => {
+              if (q) setServiceQuery(q);
+              setRole('services');
+            }}
+            onOpenWholesale={() => setRole('supplier')}
+            onOpenCourier={() => setRole('courier')}
           />
         )}
         {role === 'customer' && customerTab === 'cart' && (
