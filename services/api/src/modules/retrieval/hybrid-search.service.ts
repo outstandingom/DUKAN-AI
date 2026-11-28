@@ -22,18 +22,27 @@ export class HybridSearchService {
     const deliveryOnly = query.deliveryOnly ?? structured.requiresDelivery ?? false;
     const limit = query.limit ?? 10;
 
-    const eligibleVariants = store.variants.filter((v) => {
-      const brand = store.brands.find((b) => b.id === v.brandId);
-      if (brandLock && brand && brand.normalizedName !== brandLock.toLowerCase()) return false;
-      if (sizeLock !== undefined && v.packageSize !== sizeLock) return false;
-      if (unitLock !== undefined && v.unit.toLowerCase() !== unitLock.toLowerCase()) return false;
-      if (query.category) {
-        const product = store.products.find((p) => p.id === v.productId);
-        const cat = store.categories.find((c) => c.id === product?.categoryId);
-        if (cat && !cat.normalizedName.includes(query.category.toLowerCase())) return false;
-      }
-      return true;
-    });
+    const filterVariants = (enforceSize: boolean) =>
+      store.variants.filter((v) => {
+        const brand = store.brands.find((b) => b.id === v.brandId);
+        if (brandLock && brand && brand.normalizedName !== brandLock.toLowerCase()) return false;
+        if (enforceSize && sizeLock !== undefined && v.packageSize !== sizeLock) return false;
+        if (enforceSize && unitLock !== undefined && v.unit.toLowerCase() !== unitLock.toLowerCase()) return false;
+        if (query.category) {
+          const product = store.products.find((p) => p.id === v.productId);
+          const cat = store.categories.find((c) => c.id === product?.categoryId);
+          if (cat && !cat.normalizedName.includes(query.category.toLowerCase())) return false;
+        }
+        return true;
+      });
+
+    let eligibleVariants = filterVariants(true);
+    let packFallbackUsed = false;
+    if (eligibleVariants.length === 0 && sizeLock !== undefined) {
+      // Fallback to same product/brand in different pack size (e.g. "5 kg sugar" -> 5 × 1kg)
+      eligibleVariants = filterVariants(false);
+      packFallbackUsed = eligibleVariants.length > 0;
+    }
 
     if (eligibleVariants.length === 0) return [];
 
@@ -83,9 +92,16 @@ export class HybridSearchService {
         const priceRec = store.prices.find((p) => p.shopId === shop.id && p.variantId === v.id);
         const reasons: string[] = [];
         if (brandLock) reasons.push(`brand:${brandLock}`);
-        if (sizeLock !== undefined) reasons.push(`size:${sizeLock}${unitLock ?? ''}`);
+        if (sizeLock !== undefined && !packFallbackUsed) reasons.push(`size:${sizeLock}${unitLock ?? ''}`);
+        if (packFallbackUsed && sizeLock !== undefined) reasons.push(`pack_multiplier:${sizeLock}${unitLock ?? ''}`);
         if (kRank) reasons.push(`fts_rank:${kRank}`);
         if (vRank) reasons.push(`vec_rank:${vRank}`);
+
+        const requestedQty =
+          packFallbackUsed && sizeLock !== undefined && v.unit === unitLock
+            ? Math.max(1, Math.ceil(sizeLock / v.packageSize))
+            : 1;
+        const estimatedTotal = priceRec?.price !== undefined ? priceRec.price * requestedQty : undefined;
 
         matches.push({
           variantId: v.id, productId: product.id, canonicalName: product.canonicalName,
@@ -96,11 +112,20 @@ export class HybridSearchService {
           openingHours: shop.openingHours, price: priceRec?.price ?? null, inStock: inv.inStock,
           stockQuantity: inv.stockQuantity, verificationStatus: inv.verificationStatus,
           lastUpdatedAt: inv.updatedAt, rrfScore: Number(rrfScore.toFixed(6)), matchReasons: reasons,
+          requestedQuantity: requestedQty, estimatedTotal,
         });
       }
     }
 
-    matches.sort((a, b) => Math.abs(b.rrfScore - a.rrfScore) > 1e-6 ? b.rrfScore - a.rrfScore : a.distanceKm - b.distanceKm);
+    // Best vendor ranking: RRF score -> verified/in-stock -> lowest price -> nearest distance
+    matches.sort((a, b) => {
+      if (Math.abs(b.rrfScore - a.rrfScore) > 1e-6) return b.rrfScore - a.rrfScore;
+      const aVer = a.verificationStatus === 'verified' || a.verificationStatus === 'call_verified' ? 1 : 0;
+      const bVer = b.verificationStatus === 'verified' || b.verificationStatus === 'call_verified' ? 1 : 0;
+      if (bVer !== aVer) return bVer - aVer;
+      if (a.price !== null && b.price !== null && a.price !== b.price) return a.price - b.price;
+      return a.distanceKm - b.distanceKm;
+    });
     return matches.slice(0, limit);
   }
 }

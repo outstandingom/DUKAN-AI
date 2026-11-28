@@ -117,4 +117,16 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
     assert.ok(store.courierPartners.some((c) => c.partnerType === 'independent'));
     assert.ok(store.courierPartners.some((c) => c.partnerType === 'third_party_api' && c.providerName === 'porter'));
   });
+
+  it('resolves natural voice request "I want 5 kg sugar" to the best vendor with pack multiplier', async () => {
+    const store = new CommerceStore();
+    const rag = new RagPipelineService();
+    const res = await rag.run(store, 'I want 5 kg sugar');
+    assert.ok(res.products.length >= 1);
+    assert.equal(res.products[0].shopName, 'Gupta Kirana');
+    assert.equal(res.products[0].canonicalName, 'Refined Sugar');
+    assert.equal(res.products[0].requestedQuantity, 5);
+    assert.equal(res.products[0].estimatedTotal, 230);
+    assert.ok(res.answer.includes('Gupta Kirana'));
+  });
 });

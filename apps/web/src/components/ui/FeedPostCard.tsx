@@ -54,9 +54,18 @@ export function FeedPostCard({
       <div className="feed-product-strip">
         <div>
           <div className="title">{label}</div>
-          <div className="sub">{product.brandName} • {product.canonicalName}</div>
+          <div className="sub">
+            {product.brandName} • {product.canonicalName}
+            {product.requestedQuantity && product.requestedQuantity > 1
+              ? ` • ${product.requestedQuantity} packs = ₹${product.estimatedTotal ?? product.price}`
+              : ''}
+          </div>
         </div>
-        <div className="price">₹{product.price ?? '--'}</div>
+        <div className="price">
+          ₹{product.requestedQuantity && product.requestedQuantity > 1
+            ? (product.estimatedTotal ?? product.price ?? '--')
+            : (product.price ?? '--')}
+        </div>
       </div>
 
       <div className="feed-actions">

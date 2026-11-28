@@ -22,6 +22,8 @@ export interface ProductMatch {
   deliveryAvailable: boolean;
   price: number | null;
   verificationStatus: 'verified' | 'call_verified' | 'stale' | 'unverified';
+  requestedQuantity?: number;
+  estimatedTotal?: number;
 }
 
 export interface RetrievedKnowledge {

@@ -135,6 +135,10 @@ export function ShopView({
         <span>{products.length} {strings.results}</span>
       </div>
 
+      {answer && products.length > 0 && (
+        <Badge tone="ok" icon="auto_awesome">{answer}</Badge>
+      )}
+
       {products.length === 0 && knowledge.length === 0 && (
         <Card>
           <div className="title">No verified match found</div>

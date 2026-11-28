@@ -1,46 +1,137 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Badge } from '../../components/ui/Badge';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { Button } from '../../components/ui/Button';
 
 interface VoiceSheetProps {
   open: boolean;
   hindi: boolean;
   onClose: () => void;
-  onRunCommand: (phrase: string, kind: 'product' | 'service') => void;
+  onProcessVoice: (phrase: string) => Promise<void>;
 }
 
-const VOICE_PRESETS: Array<{ label: string; phrase: string; kind: 'product' | 'service' }> = [
-  { label: '"2L Fortune tel"', phrase: 'Mujhe do litre Fortune ka tel chahiye', kind: 'product' },
-  { label: '"5kg Atta"', phrase: 'Aashirvaad Atta 5kg', kind: 'product' },
-  { label: '"Electrician near me"', phrase: 'electrician', kind: 'service' },
-  { label: '"Return policy"', phrase: 'Return policy', kind: 'product' },
+const VOICE_PRESETS = [
+  { label: '"I want 5 kg sugar"', phrase: 'I want 5 kg sugar' },
+  { label: '"2L Fortune tel"', phrase: 'Mujhe do litre Fortune ka tel chahiye' },
+  { label: '"5kg Atta"', phrase: 'Aashirvaad Atta 5kg' },
+  { label: '"Electrician near me"', phrase: 'electrician near me' },
 ];
 
-export function VoiceSheet({ open, hindi, onClose, onRunCommand }: VoiceSheetProps) {
-  const [heard, setHeard] = useState('');
+interface SpeechRec {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((ev: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+export function VoiceSheet({ open, hindi, onClose, onProcessVoice }: VoiceSheetProps) {
+  const [transcript, setTranscript] = useState('');
+  const [listening, setListening] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
+  const recRef = useRef<SpeechRec | null>(null);
+
+  function startMic() {
+    setMicError(null);
+    const w = window as unknown as {
+      SpeechRecognition?: new () => SpeechRec;
+      webkitSpeechRecognition?: new () => SpeechRec;
+    };
+    const SpeechApi = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SpeechApi) {
+      setMicError('Browser mic API unavailable here — type or tap a voice command below.');
+      return;
+    }
+
+    const rec = new SpeechApi();
+    rec.lang = hindi ? 'hi-IN' : 'en-IN';
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    recRef.current = rec;
+    setListening(true);
+
+    let finalHeard = '';
+    rec.onresult = (ev) => {
+      const text = Array.from({ length: ev.results.length })
+        .map((_, i) => ev.results[i][0]?.transcript ?? '')
+        .join(' ')
+        .trim();
+      finalHeard = text;
+      setTranscript(text);
+    };
+    rec.onerror = (ev) => {
+      setListening(false);
+      setMicError(`Mic error (${ev.error}). Type your request below.`);
+    };
+    rec.onend = () => {
+      setListening(false);
+      if (finalHeard) {
+        void submitPhrase(finalHeard);
+      }
+    };
+    rec.start();
+  }
+
+  async function submitPhrase(phrase: string) {
+    const clean = phrase.trim();
+    if (!clean) return;
+    setProcessing(true);
+    try {
+      await onProcessVoice(clean);
+      setTranscript('');
+    } finally {
+      setProcessing(false);
+    }
+  }
 
   return (
-    <BottomSheet open={open} onClose={onClose}>
+    <BottomSheet open={open} onClose={onClose} title="Voice Assistant">
       <div className="voice-stage">
-        <div className="mic-orb">
-          <span className="material-symbols-rounded">mic</span>
-        </div>
+        <button
+          className="mic-orb"
+          style={{ border: 'none', cursor: 'pointer', opacity: listening ? 0.85 : 1 }}
+          onClick={listening ? () => recRef.current?.stop() : startMic}
+          aria-label="Toggle microphone"
+        >
+          <span className="material-symbols-rounded">{listening ? 'graphic_eq' : 'mic'}</span>
+        </button>
         <div className="title">
-          {heard ? `"${heard}"` : hindi ? '"बोलिए, मैं सुन रहा हूँ..."' : '"Listening..."'}
+          {processing
+            ? 'Finding best vendor...'
+            : listening
+              ? 'Listening... tap to stop'
+              : transcript
+                ? `"${transcript}"`
+                : hindi
+                  ? 'माइक दबाएं या टाइप करें'
+                  : 'Tap mic & speak, or type below'}
         </div>
+        {micError && <Badge tone="warn">{micError}</Badge>}
       </div>
+
+      <div className="search-bar">
+        <span className="material-symbols-rounded">record_voice_over</span>
+        <input
+          className="search-input"
+          value={transcript}
+          placeholder='e.g. "I want 5 kg sugar"'
+          onChange={(e) => setTranscript(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void submitPhrase(transcript);
+          }}
+        />
+        <Button variant="primary" style={{ width: 'auto', height: 34 }} onClick={() => void submitPhrase(transcript)}>
+          Ask AI
+        </Button>
+      </div>
+
       <div className="cmd-grid">
         {VOICE_PRESETS.map((p) => (
-          <button
-            key={p.label}
-            className="cmd-btn"
-            onClick={() => {
-              setHeard(p.phrase);
-              setTimeout(() => {
-                setHeard('');
-                onRunCommand(p.phrase, p.kind);
-              }, 350);
-            }}
-          >
+          <button key={p.label} className="cmd-btn" onClick={() => void submitPhrase(p.phrase)}>
             {p.label}
           </button>
         ))}

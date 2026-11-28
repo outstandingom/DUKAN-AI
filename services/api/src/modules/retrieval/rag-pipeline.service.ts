@@ -66,7 +66,13 @@ export class RagPipelineService {
     const answerParts: string[] = [];
     if (products.length > 0) {
       const top = products[0];
-      answerParts.push(`Found ${top.variantName} (${top.packageSize}${top.unit}) at ${top.shopName} for ₹${top.price ?? 'N/A'} (${top.verificationStatus}).`);
+      const qtyNote =
+        top.requestedQuantity && top.requestedQuantity > 1
+          ? `${top.requestedQuantity} × ${top.packageSize}${top.unit} = ₹${top.estimatedTotal ?? top.price}`
+          : `${top.packageSize}${top.unit} for ₹${top.price ?? 'N/A'}`;
+      answerParts.push(
+        `Best vendor: ${top.shopName} (${top.distanceKm} km) has ${top.variantName} — ${qtyNote} (${top.verificationStatus}).`
+      );
     }
     if (knowledge.length > 0) answerParts.push(`${knowledge[0].title}: ${knowledge[0].content}`);
 

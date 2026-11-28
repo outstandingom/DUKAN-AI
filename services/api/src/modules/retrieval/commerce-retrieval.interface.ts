@@ -35,6 +35,8 @@ export interface ProductMatch {
   lastUpdatedAt: string;
   rrfScore: number;
   matchReasons: string[];
+  requestedQuantity?: number;
+  estimatedTotal?: number;
 }
 
 export interface KnowledgeQuery {

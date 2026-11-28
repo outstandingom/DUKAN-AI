@@ -118,6 +118,28 @@ export function App() {
     setCustomerTab('orders');
   }
 
+  async function handleVoiceProcess(phrase: string) {
+    const lower = phrase.toLowerCase();
+    if (/\b(electrician|plumber|ac repair|mechanic|salon)\b/i.test(lower)) {
+      setVoiceOpen(false);
+      setServiceQuery(lower.match(/\b(electrician|plumber|ac repair|mechanic|salon)\b/i)?.[0] ?? phrase);
+      setRole('services');
+      return;
+    }
+
+    const res = await apiFetch<SearchResponse>('/api/voice', {
+      method: 'POST',
+      body: JSON.stringify({ transcript: phrase }),
+    });
+    setQuery(phrase);
+    setProducts(res.products);
+    setKnowledge(res.knowledge);
+    setAnswer(res.answer);
+    setVoiceOpen(false);
+    setRole('customer');
+    setCustomerTab('shop');
+  }
+
   return (
     <div className="app">
       <Header
@@ -187,18 +209,7 @@ export function App() {
         open={voiceOpen}
         hindi={lang === 'hi'}
         onClose={() => setVoiceOpen(false)}
-        onRunCommand={(phrase, kind) => {
-          setVoiceOpen(false);
-          if (kind === 'service') {
-            setServiceQuery(phrase);
-            setRole('services');
-          } else {
-            setQuery(phrase);
-            setRole('customer');
-            setCustomerTab('shop');
-            void runSearch(phrase);
-          }
-        }}
+        onProcessVoice={handleVoiceProcess}
       />
 
       <AuthSheet
