@@ -14,6 +14,10 @@ export function setStoredToken(token: string | null) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
+async function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   const token = getStoredToken();
   const headers: Record<string, string> = {
@@ -25,10 +29,39 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
   }
 
   const targetUrl = url.startsWith('http') ? url : `${API_BASE}${url}`;
-  const res = await fetch(targetUrl, { ...options, headers });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+
+  let lastError: Error = new Error('Network error');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(targetUrl, { ...options, headers });
+      const rawText = await res.text();
+      let data: Record<string, unknown> = {};
+      try {
+        data = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
+      } catch {
+        data = { error: `Backend waking up (HTTP ${res.status}). Retrying...` };
+      }
+
+      if (res.status === 502 || res.status === 503) {
+        lastError = new Error(String(data.error || `Backend starting (${res.status})`));
+        if (attempt === 0) {
+          await sleep(2500);
+          continue;
+        }
+      }
+
+      if (!res.ok) {
+        throw new Error(String(data.error || `Request failed (${res.status})`));
+      }
+      return data as T;
+    } catch (err) {
+      lastError = err as Error;
+      if (attempt === 0 && (lastError.name === 'TypeError' || /failed to fetch/i.test(lastError.message))) {
+        await sleep(2500);
+        continue;
+      }
+      throw lastError;
+    }
   }
-  return data as T;
+  throw lastError;
 }

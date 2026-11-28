@@ -95,6 +95,7 @@ export function App() {
   }
 
   useEffect(() => {
+    void apiFetch('/ping').catch(() => undefined);
     if (getStoredToken()) {
       apiFetch<{ user: AuthUser }>('/api/auth/me')
         .then((d) => setUser(d.user))
