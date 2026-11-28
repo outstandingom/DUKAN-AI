@@ -200,5 +200,12 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
 
     const pol = await rag.run(store, 'Return policy for Gupta Kirana');
     assert.equal(pol.uiAction.type, 'ANSWER_ONLY');
+
+    const prof = await rag.run(store, 'open my profile');
+    assert.equal(prof.uiAction.type, 'OPEN_PROFILE_SHEET');
+
+    const srvSec = await rag.run(store, 'open service section');
+    assert.equal(srvSec.uiAction.type, 'OPEN_SERVICES_TAB');
+    assert.equal(srvSec.uiAction.filterQuery, '');
   });
 });

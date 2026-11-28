@@ -9,6 +9,7 @@ import { QueryUnderstandingService, type StructuredQuery } from './query-underst
 
 export interface UiActionTrigger {
   type:
+    | 'OPEN_HOME_SHOP'
     | 'OPEN_PRODUCT_RESULTS'
     | 'OPEN_NEARBY_SHOPS'
     | 'OPEN_SERVICES_TAB'
@@ -17,8 +18,11 @@ export interface UiActionTrigger {
     | 'OPEN_RETAILER_TAB'
     | 'OPEN_SUPPLIER_TAB'
     | 'OPEN_COURIER_TAB'
+    | 'OPEN_ADMIN_TAB'
+    | 'OPEN_PROFILE_SHEET'
+    | 'OPEN_LANGUAGE_SHEET'
     | 'ANSWER_ONLY';
-  targetRole: 'customer' | 'retailer' | 'supplier' | 'courier' | 'services';
+  targetRole: 'customer' | 'retailer' | 'supplier' | 'courier' | 'services' | 'admin';
   targetTab?: 'shop' | 'cart' | 'orders';
   filterQuery?: string;
   scrollToFeed?: boolean;
@@ -79,13 +83,57 @@ export class RagPipelineService {
     let services: ServiceOffering[] = [];
     const lower = rawInput.toLowerCase();
 
-    // Backend-driven navigation & workflow triggers
-    const serviceMatch = lower.match(/\b(electrician|plumber|ac repair|ac_repair|mechanic|salon)\b/i);
+    // Backend-driven navigation & workflow triggers for all sections & buttons
+    if (/\b(profile|account|login|sign\s*in|register|auth)\b/i.test(lower)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_PROFILE_SHEET', targetRole: 'customer' },
+        answer: 'Opening your profile and account.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+    if (/\b(language|translate|bhasha|hindi|marathi|tamil|telugu|bengali|gujarati)\b/i.test(lower) && /\b(change|open|switch|select|badlo)\b/i.test(lower)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_LANGUAGE_SHEET', targetRole: 'customer' },
+        answer: 'Opening language translator.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+    if (/\b(open|go to|show)\b/i.test(lower) && /\b(home|shop|main)\b/i.test(lower) && !/\bnearby\b/i.test(lower)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_HOME_SHOP', targetRole: 'customer', targetTab: 'shop' },
+        answer: 'Opening home shop feed.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+    if (/\b(open|go to|show)\b/i.test(lower) && /\b(admin|dashboard|moderation)\b/i.test(lower)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_ADMIN_TAB', targetRole: 'admin' },
+        answer: 'Opening Admin operations.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+
+    const serviceMatch = lower.match(/\b(electrician|plumber|ac repair|ac_repair|mechanic|salon|service|services)\b/i);
     if (serviceMatch) {
-      const cat = serviceMatch[1].toLowerCase().replace(' ', '_');
-      services = store.serviceOfferings.filter(
-        (s) => s.category.includes(cat) || s.title.toLowerCase().includes(serviceMatch[1].toLowerCase())
-      );
+      const rawCat = serviceMatch[1].toLowerCase().replace(' ', '_');
+      const cat = rawCat === 'service' || rawCat === 'services' ? '' : rawCat;
+      services = cat
+        ? store.serviceOfferings.filter(
+            (s) => s.category.includes(cat) || s.title.toLowerCase().includes(serviceMatch[1].toLowerCase())
+          )
+        : store.serviceOfferings;
       const topSrv = services[0];
       return {
         structuredQuery: structured,
@@ -101,8 +149,8 @@ export class RagPipelineService {
         services,
         uiAction: { type: 'OPEN_SERVICES_TAB', targetRole: 'services', filterQuery: cat },
         answer: topSrv
-          ? `Found ${services.length} verified ${cat} provider(s) available today. Top match: ${topSrv.title} by ${topSrv.providerName} (₹${topSrv.baseVisitFee}).`
-          : `Opening local services for ${cat}.`,
+          ? `Found ${services.length} verified ${cat || 'local'} service(s) available today. Top match: ${topSrv.title} by ${topSrv.providerName} (₹${topSrv.baseVisitFee}).`
+          : `Opening local services.`,
         needsClarification: false,
         needsCallVerification: false,
         grounded: true,

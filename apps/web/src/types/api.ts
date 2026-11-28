@@ -45,6 +45,7 @@ export interface NearbyShop {
 
 export interface UiActionTrigger {
   type:
+    | 'OPEN_HOME_SHOP'
     | 'OPEN_PRODUCT_RESULTS'
     | 'OPEN_NEARBY_SHOPS'
     | 'OPEN_SERVICES_TAB'
@@ -53,8 +54,11 @@ export interface UiActionTrigger {
     | 'OPEN_RETAILER_TAB'
     | 'OPEN_SUPPLIER_TAB'
     | 'OPEN_COURIER_TAB'
+    | 'OPEN_ADMIN_TAB'
+    | 'OPEN_PROFILE_SHEET'
+    | 'OPEN_LANGUAGE_SHEET'
     | 'ANSWER_ONLY';
-  targetRole: 'customer' | 'retailer' | 'supplier' | 'courier' | 'services';
+  targetRole: 'customer' | 'retailer' | 'supplier' | 'courier' | 'services' | 'admin';
   targetTab?: 'shop' | 'cart' | 'orders';
   filterQuery?: string;
   scrollToFeed?: boolean;

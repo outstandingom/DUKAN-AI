@@ -138,6 +138,19 @@ export function App() {
       return;
     }
 
+    if (action.type === 'OPEN_PROFILE_SHEET') {
+      setAuthOpen(true);
+      return;
+    }
+    if (action.type === 'OPEN_LANGUAGE_SHEET') {
+      setLangOpen(true);
+      return;
+    }
+    if (action.type === 'OPEN_HOME_SHOP') {
+      setRole('customer');
+      setCustomerTab('shop');
+      return;
+    }
     if (action.type === 'OPEN_SERVICES_TAB') {
       setServiceQuery(action.filterQuery || '');
       setRole('services');
@@ -152,6 +165,10 @@ export function App() {
       void loadOrders();
       setRole('customer');
       setCustomerTab('orders');
+      return;
+    }
+    if (action.type === 'OPEN_ADMIN_TAB') {
+      if (isAdmin) setRole('admin');
       return;
     }
     if (action.type === 'OPEN_RETAILER_TAB' || action.type === 'OPEN_SUPPLIER_TAB' || action.type === 'OPEN_COURIER_TAB') {
