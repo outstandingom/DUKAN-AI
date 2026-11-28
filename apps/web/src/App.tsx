@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { BottomNav } from './components/layout/BottomNav';
 import { Header } from './components/layout/Header';
 import { RoleSwitcher } from './components/layout/RoleSwitcher';
+import { LanguageSheet } from './components/ui/LanguageSheet';
 import { AuthSheet } from './features/auth/AuthSheet';
+import { getStrings, type AppLanguage } from './lib/i18n';
 import { AdminView } from './features/admin/AdminView';
 import { CourierView } from './features/courier/CourierView';
 import { CallVerifySheet } from './features/customer/CallVerifySheet';
@@ -29,10 +31,13 @@ import type {
 export function App() {
   const [role, setRole] = useState<RoleMode>('customer');
   const [customerTab, setCustomerTab] = useState<CustomerTab>('shop');
-  const [hindi, setHindi] = useState(false);
+  const [lang, setLang] = useState<AppLanguage>('en');
+  const [langOpen, setLangOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+
+  const strings = getStrings(lang);
 
   const [query, setQuery] = useState('2L Fortune oil');
   const [products, setProducts] = useState<ProductMatch[]>([]);
@@ -117,9 +122,9 @@ export function App() {
     <div className="app">
       <Header
         user={user}
-        hindi={hindi}
+        strings={strings}
         onOpenAuth={() => setAuthOpen(true)}
-        onToggleLang={() => setHindi((h) => !h)}
+        onOpenLanguage={() => setLangOpen(true)}
       />
 
       <RoleSwitcher
@@ -136,7 +141,7 @@ export function App() {
         {role === 'customer' && customerTab === 'shop' && (
           <ShopView
             query={query}
-            hindi={hindi}
+            strings={strings}
             products={products}
             knowledge={knowledge}
             answer={answer}
@@ -178,7 +183,7 @@ export function App() {
 
       <VoiceSheet
         open={voiceOpen}
-        hindi={hindi}
+        hindi={lang === 'hi'}
         onClose={() => setVoiceOpen(false)}
         onRunCommand={(phrase, kind) => {
           setVoiceOpen(false);
@@ -215,11 +220,18 @@ export function App() {
         }}
       />
 
+      <LanguageSheet
+        open={langOpen}
+        current={lang}
+        onClose={() => setLangOpen(false)}
+        onSelect={setLang}
+      />
+
       <BottomNav
         activeRole={role}
         customerTab={customerTab}
         cartCount={cart.length}
-        hindi={hindi}
+        strings={strings}
         onNavigateCustomer={(tab) => {
           setRole('customer');
           setCustomerTab(tab);

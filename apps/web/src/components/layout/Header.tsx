@@ -1,13 +1,14 @@
 import type { AuthUser } from '../../types/api';
+import type { UiStrings } from '../../lib/i18n';
 
 interface HeaderProps {
   user: AuthUser | null;
-  hindi: boolean;
+  strings: UiStrings;
   onOpenAuth: () => void;
-  onToggleLang: () => void;
+  onOpenLanguage: () => void;
 }
 
-export function Header({ user, hindi, onOpenAuth, onToggleLang }: HeaderProps) {
+export function Header({ user, strings, onOpenAuth, onOpenLanguage }: HeaderProps) {
   return (
     <header className="header">
       <div className="loc">
@@ -16,15 +17,23 @@ export function Header({ user, hindi, onOpenAuth, onToggleLang }: HeaderProps) {
         </div>
         <div>
           <div className="loc-main">DUKAN-AI</div>
-          <div className="loc-sub">Bhopal • City Commerce Network</div>
+          <div className="loc-sub">{strings.networkSub}</div>
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <button className="lang-btn" onClick={onOpenAuth}>
-          {user ? user.fullName.split(' ')[0] : 'Login'}
+          {user ? user.fullName.split(' ')[0] : strings.login}
         </button>
-        <button className="lang-btn" onClick={onToggleLang}>
-          {hindi ? 'English' : 'हिन्दी'}
+        <button
+          className="icon-btn"
+          onClick={onOpenLanguage}
+          aria-label="Translate language"
+          title="Translate language"
+          style={{ borderRadius: '999px', background: 'var(--surface)' }}
+        >
+          <span className="material-symbols-rounded" style={{ fontSize: 18, color: 'var(--brand)' }}>
+            translate
+          </span>
         </button>
       </div>
     </header>

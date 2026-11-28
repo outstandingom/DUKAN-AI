@@ -3,11 +3,12 @@ import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { FeedPostCard } from '../../components/ui/FeedPostCard';
 import { SearchBar } from '../../components/ui/SearchBar';
+import type { UiStrings } from '../../lib/i18n';
 import type { ProductMatch, RetrievedKnowledge } from '../../types/api';
 
 interface ShopViewProps {
   query: string;
-  hindi: boolean;
+  strings: UiStrings;
   products: ProductMatch[];
   knowledge: RetrievedKnowledge[];
   answer: string;
@@ -31,7 +32,7 @@ const CITY_DEPARTMENTS = [
 
 export function ShopView({
   query,
-  hindi,
+  strings,
   products,
   knowledge,
   answer,
@@ -51,21 +52,19 @@ export function ShopView({
       <div className="editorial-hero">
         <div className="hero-pill">
           <span className="hero-pill-dot" />
-          Bhopal Network • Live Verified Stock
+          {strings.heroPill}
         </div>
         <h1 className="editorial-h1">
-          One Voice, <span>Local Commerce.</span>
+          {strings.heroTitleA} <span>{strings.heroTitleB}</span>
         </h1>
-        <p className="editorial-sub">
-          Compare nearby kirana stock, verify prices via AI calls, or book trusted city services in seconds.
-        </p>
+        <p className="editorial-sub">{strings.heroSub}</p>
       </div>
 
       <SearchBar
         value={query}
         onChange={onQueryChange}
         onSubmit={onSearch}
-        placeholder={hindi ? 'तेल, आटा, दूध या दुकान खोजें...' : 'Search product, brand, or shop...'}
+        placeholder={strings.searchPlaceholder}
       />
 
       <button className="action-card-dark" onClick={onOpenVoice}>
@@ -74,8 +73,8 @@ export function ShopView({
             <span className="material-symbols-rounded">mic</span>
           </div>
           <div>
-            <div className="title">Speak to Order</div>
-            <div className="sub">Hindi &amp; Hinglish Voice Assistant</div>
+            <div className="title">{strings.speakToOrder}</div>
+            <div className="sub">{strings.speakSub}</div>
           </div>
         </div>
         <span className="material-symbols-rounded" style={{ color: '#FFFFFF' }}>north_east</span>
@@ -87,8 +86,8 @@ export function ShopView({
             <span className="material-symbols-rounded">receipt_long</span>
           </div>
           <div>
-            <div className="title">Track Orders &amp; Bookings</div>
-            <div className="sub">Live Status</div>
+            <div className="title">{strings.trackOrders}</div>
+            <div className="sub">{strings.liveStatus}</div>
           </div>
         </div>
         <span className="material-symbols-rounded" style={{ color: 'var(--muted)' }}>chevron_right</span>
