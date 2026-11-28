@@ -57,10 +57,6 @@ export class RagPipelineService {
       ]);
     } else {
       products = await retrieval.searchProducts({ rawQuery: rawInput, shopId, limit: 8 });
-      if (products.length === 0) {
-        // Helpful fallback: show nearby active shops if no specific product matched
-        nearbyShops = [...store.shops].filter((s) => s.isActive).sort((a, b) => a.distanceKm - b.distanceKm);
-      }
     }
 
     const sourceDocumentIds = knowledge.map((k) => k.documentId);
