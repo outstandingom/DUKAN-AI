@@ -89,7 +89,7 @@ export function VoiceSheet({ open, hindi, onClose, onProcessVoice }: VoiceSheetP
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Voice Assistant">
+    <BottomSheet open={open} onClose={onClose} title="Sarvam AI Voice Assistant">
       <div className="voice-stage">
         <button
           className="mic-orb"

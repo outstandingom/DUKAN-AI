@@ -127,9 +127,18 @@ export function App() {
       return;
     }
 
-    const res = await apiFetch<SearchResponse>('/api/voice', {
+    const res = await apiFetch<
+      SearchResponse & {
+        tts?: { audioBase64: string | null; languageCode: string };
+      }
+    >('/api/voice/sarvam', {
       method: 'POST',
-      body: JSON.stringify({ transcript: phrase }),
+      body: JSON.stringify({
+        transcript: phrase,
+        language: lang,
+        userName: user?.fullName,
+        speakReply: true,
+      }),
     });
     setQuery(phrase);
     setProducts(res.products);
@@ -138,6 +147,17 @@ export function App() {
     setVoiceOpen(false);
     setRole('customer');
     setCustomerTab('shop');
+
+    // Play customized voice response via Sarvam Bulbul TTS or browser SpeechSynthesis fallback
+    if (res.tts?.audioBase64) {
+      const audio = new Audio(`data:audio/wav;base64,${res.tts.audioBase64}`);
+      void audio.play().catch(() => undefined);
+    } else if (res.answer && 'speechSynthesis' in window) {
+      const utter = new SpeechSynthesisUtterance(res.answer);
+      utter.lang = res.tts?.languageCode || (lang === 'hi' ? 'hi-IN' : 'en-IN');
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    }
   }
 
   return (

@@ -14,6 +14,7 @@ import { createOrdersRouter } from './modules/orders/orders.routes.ts';
 import { createProcurementRouter } from './modules/procurement/procurement.routes.ts';
 import { createRetrievalRouter } from './modules/retrieval/retrieval.routes.ts';
 import { createServicesRouter } from './modules/services/services.routes.ts';
+import { createVoiceRouter } from './modules/voice/voice.routes.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -35,6 +36,7 @@ export function createApp() {
   app.use('/api', createHealthRouter(store));
   app.use('/api/auth', createAuthRouter());
   app.use('/api', createRetrievalRouter(store));
+  app.use('/api/voice', createVoiceRouter(store));
   app.use('/api/call', createCallingRouter(store));
   app.use('/api/orders', createOrdersRouter(store));
   app.use('/api/ops', createIngestionRouter(store));

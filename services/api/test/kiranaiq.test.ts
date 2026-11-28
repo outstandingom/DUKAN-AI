@@ -6,6 +6,7 @@ import { IngestionOrchestratorService } from '../src/modules/data-ingestion/inge
 import { OrderService } from '../src/modules/orders/order.service.ts';
 import { QueryUnderstandingService } from '../src/modules/retrieval/query-understanding.service.ts';
 import { RagPipelineService } from '../src/modules/retrieval/rag-pipeline.service.ts';
+import { mapAppLangToSarvam, SarvamVoiceService } from '../src/modules/voice/sarvam.service.ts';
 
 describe('KiranaIQ Data Intelligence & RAG Platform', () => {
   it('extracts Hinglish quantity, brand, and product from natural speech', () => {
@@ -128,5 +129,16 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
     assert.equal(res.products[0].requestedQuantity, 5);
     assert.equal(res.products[0].estimatedTotal, 230);
     assert.ok(res.answer.includes('Gupta Kirana'));
+  });
+
+  it('maps app languages to Sarvam codes and personalizes voice replies', async () => {
+    const sarvam = new SarvamVoiceService();
+    assert.equal(mapAppLangToSarvam('hi'), 'hi-IN');
+    assert.equal(mapAppLangToSarvam('mr'), 'mr-IN');
+    assert.equal(mapAppLangToSarvam('ta'), 'ta-IN');
+    const msg = sarvam.personalizeAnswer('Best vendor: Gupta Kirana', 'Aarav Sharma', 'en');
+    assert.equal(msg, 'Aarav, Best vendor: Gupta Kirana');
+    const tts = await sarvam.textToSpeech({ text: msg, languageCode: 'hi-IN' });
+    assert.equal(tts.languageCode, 'hi-IN');
   });
 });
