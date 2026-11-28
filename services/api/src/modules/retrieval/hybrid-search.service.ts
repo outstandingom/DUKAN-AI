@@ -25,11 +25,14 @@ export class HybridSearchService {
     const filterVariants = (enforceSize: boolean) =>
       store.variants.filter((v) => {
         const brand = store.brands.find((b) => b.id === v.brandId);
+        const product = store.products.find((p) => p.id === v.productId);
+        if (structured.canonicalProductHint && product && product.canonicalName !== structured.canonicalProductHint) {
+          return false;
+        }
         if (brandLock && brand && brand.normalizedName !== brandLock.toLowerCase()) return false;
         if (enforceSize && sizeLock !== undefined && v.packageSize !== sizeLock) return false;
         if (enforceSize && unitLock !== undefined && v.unit.toLowerCase() !== unitLock.toLowerCase()) return false;
         if (query.category) {
-          const product = store.products.find((p) => p.id === v.productId);
           const cat = store.categories.find((c) => c.id === product?.categoryId);
           if (cat && !cat.normalizedName.includes(query.category.toLowerCase())) return false;
         }
