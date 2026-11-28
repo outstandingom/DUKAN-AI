@@ -10,6 +10,8 @@ export interface ProductSearchQuery {
   language?: LanguageCode;
   maxDistanceKm?: number;
   deliveryOnly?: boolean;
+  userLat?: number;
+  userLng?: number;
   limit?: number;
 }
 

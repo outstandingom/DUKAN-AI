@@ -54,8 +54,12 @@ export function createVoiceRouter(
    */
   router.post('/sarvam', async (req, res) => {
     try {
-      const { audioBase64, mimeType, transcript: rawTranscript, language, userName, speakReply } = req.body ?? {};
+      const { audioBase64, mimeType, transcript: rawTranscript, language, userName, speakReply, lat, lng } = req.body ?? {};
       const sarvamLang = mapAppLangToSarvam(language);
+      const userLocation =
+        typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng)
+          ? { lat, lng }
+          : undefined;
 
       let transcript = String(rawTranscript ?? '').trim();
       let sttProvider: 'sarvam-stt' | 'client-transcript' = 'client-transcript';
@@ -75,7 +79,7 @@ export function createVoiceRouter(
         return res.status(400).json({ error: 'Either transcript or audioBase64 is required' });
       }
 
-      const rag = await ragPipeline.run(store, transcript);
+      const rag = await ragPipeline.run(store, transcript, undefined, userLocation);
       const personalizedAnswer = sarvam.personalizeAnswer(rag.answer, userName, language);
 
       const tts =

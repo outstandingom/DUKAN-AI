@@ -4,20 +4,22 @@ import type { UiStrings } from '../../lib/i18n';
 interface HeaderProps {
   user: AuthUser | null;
   strings: UiStrings;
+  gpsActive: boolean;
+  onRequestGps: () => void;
   onOpenAuth: () => void;
   onOpenLanguage: () => void;
 }
 
-export function Header({ user, strings, onOpenAuth, onOpenLanguage }: HeaderProps) {
+export function Header({ user, strings, gpsActive, onRequestGps, onOpenAuth, onOpenLanguage }: HeaderProps) {
   return (
     <header className="header">
-      <div className="loc">
+      <div className="loc" style={{ cursor: 'pointer' }} onClick={onRequestGps} title="Use current GPS location">
         <div className="loc-badge">
-          <span className="material-symbols-rounded">storefront</span>
+          <span className="material-symbols-rounded">{gpsActive ? 'my_location' : 'location_on'}</span>
         </div>
         <div>
           <div className="loc-main">DUKAN-AI</div>
-          <div className="loc-sub">{strings.networkSub}</div>
+          <div className="loc-sub">{gpsActive ? 'GPS Active • Live Distance' : strings.networkSub}</div>
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

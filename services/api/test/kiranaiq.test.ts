@@ -172,4 +172,13 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
     assert.equal(res.nearbyShops[0].name, 'Gupta Kirana');
     assert.ok(res.nearbyShops[0].distanceKm <= res.nearbyShops[1].distanceKm);
   });
+
+  it('computes dynamic Haversine distances from user GPS coordinates to store coordinates', async () => {
+    const store = new CommerceStore();
+    const rag = new RagPipelineService();
+    // Coordinates right next to Patel Provision Store (23.1924, 77.4192)
+    const res = await rag.run(store, 'Show nearby shops near me', undefined, { lat: 23.1925, lng: 77.4193 });
+    assert.equal(res.nearbyShops[0].name, 'Patel Provision Store');
+    assert.equal(res.nearbyShops[0].distanceKm, 0);
+  });
 });

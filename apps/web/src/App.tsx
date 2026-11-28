@@ -44,6 +44,7 @@ export function App() {
   const [knowledge, setKnowledge] = useState<RetrievedKnowledge[]>([]);
   const [nearbyShops, setNearbyShops] = useState<NearbyShop[]>([]);
   const [answer, setAnswer] = useState('');
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [bookings, setBookings] = useState<ServiceBooking[]>([]);
@@ -51,9 +52,28 @@ export function App() {
 
   const isAdmin = user?.role === 'admin' || new URLSearchParams(window.location.search).get('admin') === '1';
 
-  async function runSearch(q: string, shopId?: string) {
-    const qs = shopId ? `&shopId=${encodeURIComponent(shopId)}` : '';
-    const res = await apiFetch<SearchResponse>(`/api/search?q=${encodeURIComponent(q)}${qs}`);
+  function requestUserGps() {
+    if (!('geolocation' in navigator)) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) };
+        setUserLocation(coords);
+        void runSearch(query, undefined, coords);
+      },
+      () => undefined,
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  }
+
+  async function runSearch(q: string, shopId?: string, locOverride?: { lat: number; lng: number }) {
+    const loc = locOverride ?? userLocation;
+    const qs = [
+      shopId ? `shopId=${encodeURIComponent(shopId)}` : '',
+      loc ? `lat=${loc.lat}&lng=${loc.lng}` : '',
+    ]
+      .filter(Boolean)
+      .join('&');
+    const res = await apiFetch<SearchResponse>(`/api/search?q=${encodeURIComponent(q)}${qs ? `&${qs}` : ''}`);
     setProducts(res.products);
     setKnowledge(res.knowledge);
     setNearbyShops(res.nearbyShops ?? []);
@@ -75,6 +95,7 @@ export function App() {
         .then((d) => setUser(d.user))
         .catch(() => setStoredToken(null));
     }
+    requestUserGps();
     void runSearch('2L Fortune oil');
     void loadOrders();
   }, []);
@@ -124,6 +145,8 @@ export function App() {
         language: lang,
         userName: user?.fullName,
         speakReply: true,
+        lat: userLocation?.lat,
+        lng: userLocation?.lng,
       }),
     });
     setQuery(phrase);
@@ -152,6 +175,8 @@ export function App() {
       <Header
         user={user}
         strings={strings}
+        gpsActive={Boolean(userLocation)}
+        onRequestGps={requestUserGps}
         onOpenAuth={() => setAuthOpen(true)}
         onOpenLanguage={() => setLangOpen(true)}
       />

@@ -23,6 +23,25 @@ export function createBusinessesRouter(store: CommerceStore): Router {
     res.json({ business: biz });
   });
 
+  // Update store location coordinates (lat, lng) for nearby search
+  router.post('/:id/location', (req, res) => {
+    const biz = store.businesses.find((b) => b.id === req.params.id);
+    if (!biz) return res.status(404).json({ error: 'Business not found' });
+
+    const lat = Number(req.body?.lat);
+    const lng = Number(req.body?.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return res.status(400).json({ error: 'Valid numeric lat and lng coordinates are required' });
+    }
+
+    const shop = store.shops.find((s) => s.id === biz.linkedShopId);
+    if (shop) {
+      shop.lat = lat;
+      shop.lng = lng;
+    }
+    res.json({ business: biz, shop: shop ?? null, coordinates: { lat, lng } });
+  });
+
   // Wholesale catalog & MOQ management (Supplier role)
   router.get('/wholesale/catalog', (req, res) => {
     const q = String(req.query.q ?? '').toLowerCase().trim();

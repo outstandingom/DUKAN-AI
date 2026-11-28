@@ -9,8 +9,14 @@ export function createRetrievalRouter(store: CommerceStore, ragPipeline = new Ra
     try {
       const q = String(req.query.q ?? '').trim();
       const shopId = req.query.shopId ? String(req.query.shopId) : undefined;
+      const lat = req.query.lat !== undefined ? Number(req.query.lat) : undefined;
+      const lng = req.query.lng !== undefined ? Number(req.query.lng) : undefined;
+      const userLocation =
+        lat !== undefined && lng !== undefined && Number.isFinite(lat) && Number.isFinite(lng)
+          ? { lat, lng }
+          : undefined;
       if (!q) return res.status(400).json({ error: 'Query parameter q is required' });
-      res.json(await ragPipeline.run(store, q, shopId));
+      res.json(await ragPipeline.run(store, q, shopId, userLocation));
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
     }

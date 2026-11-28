@@ -1,6 +1,7 @@
 import type { CommerceStore } from '../../db/store.ts';
 import { EmbeddingGenerationService } from '../data-ingestion/embedding-generation.service.ts';
 import type { ProductMatch, ProductSearchQuery } from './commerce-retrieval.interface.ts';
+import { haversineDistanceKm } from './geo.ts';
 import { QueryUnderstandingService } from './query-understanding.service.ts';
 
 const RRF_K = 60;
@@ -89,7 +90,11 @@ export class HybridSearchService {
         const shop = store.shops.find((s) => s.id === inv.shopId);
         if (!shop || !shop.isActive) continue;
         if (query.shopId && shop.id !== query.shopId) continue;
-        if (query.maxDistanceKm !== undefined && shop.distanceKm > query.maxDistanceKm) continue;
+        const dynamicDistanceKm =
+          query.userLat !== undefined && query.userLng !== undefined
+            ? haversineDistanceKm({ lat: query.userLat, lng: query.userLng }, { lat: shop.lat, lng: shop.lng })
+            : shop.distanceKm;
+        if (query.maxDistanceKm !== undefined && dynamicDistanceKm > query.maxDistanceKm) continue;
         if (deliveryOnly && !shop.deliveryAvailable) continue;
 
         const priceRec = store.prices.find((p) => p.shopId === shop.id && p.variantId === v.id);
@@ -110,7 +115,7 @@ export class HybridSearchService {
           variantId: v.id, productId: product.id, canonicalName: product.canonicalName,
           brandName: brand?.name ?? 'Generic', variantName: v.variantName,
           packageSize: v.packageSize, unit: v.unit, shopId: shop.id, shopName: shop.name,
-          distanceKm: shop.distanceKm, deliveryAvailable: shop.deliveryAvailable,
+          distanceKm: dynamicDistanceKm, deliveryAvailable: shop.deliveryAvailable,
           freeDeliveryMinOrder: shop.freeDeliveryMinOrder, estimatedDeliveryMins: shop.estimatedDeliveryMins,
           openingHours: shop.openingHours, price: priceRec?.price ?? null, inStock: inv.inStock,
           stockQuantity: inv.stockQuantity, verificationStatus: inv.verificationStatus,

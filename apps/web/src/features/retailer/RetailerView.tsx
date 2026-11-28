@@ -17,6 +17,8 @@ export function RetailerView({ strings }: { strings: UiStrings }) {
   const [business, setBusiness] = useState<BusinessProfile | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [wholesale, setWholesale] = useState<WholesaleItem[]>([]);
+  const [storeLat, setStoreLat] = useState('23.2313');
+  const [storeLng, setStoreLng] = useState('77.4326');
   const [notice, setNotice] = useState<string | null>(null);
 
   async function load() {
@@ -54,6 +56,23 @@ export function RetailerView({ strings }: { strings: UiStrings }) {
       body: JSON.stringify({ buyerBusinessId: 'biz-gupta', wholesaleItemId: item.id, quantity: item.moq }),
     });
     setNotice(`B2B purchase request sent to ${item.supplierName} (Qty ${item.moq})`);
+  }
+
+  async function saveStoreLocation() {
+    if (!business) return;
+    await apiFetch(`/api/businesses/${business.id}/location`, {
+      method: 'POST',
+      body: JSON.stringify({ lat: Number(storeLat), lng: Number(storeLng) }),
+    });
+    setNotice(`Saved store coordinates (${storeLat}, ${storeLng})`);
+  }
+
+  function detectStoreGps() {
+    if (!('geolocation' in navigator)) return;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      setStoreLat(pos.coords.latitude.toFixed(6));
+      setStoreLng(pos.coords.longitude.toFixed(6));
+    });
   }
 
   const pendingOrders = orders.filter((o) => o.status === 'confirmed').length;
@@ -118,6 +137,25 @@ export function RetailerView({ strings }: { strings: UiStrings }) {
                   </button>
                 );
               })}
+            </div>
+          </Card>
+
+          <div className="sec-label">
+            <span>Store Location Coordinates (GPS)</span>
+            <span>Nearby Search</span>
+          </div>
+          <Card>
+            <div className="row">
+              <input className="search-bar" style={{ flex: 1, fontSize: '0.82rem' }} placeholder="Latitude" value={storeLat} onChange={(e) => setStoreLat(e.target.value)} />
+              <input className="search-bar" style={{ flex: 1, fontSize: '0.82rem' }} placeholder="Longitude" value={storeLng} onChange={(e) => setStoreLng(e.target.value)} />
+            </div>
+            <div className="row">
+              <Button variant="outline" icon="my_location" style={{ flex: 1 }} onClick={detectStoreGps}>
+                Use GPS
+              </Button>
+              <Button variant="primary" style={{ flex: 1, height: 36 }} onClick={saveStoreLocation}>
+                Save Location
+              </Button>
             </div>
           </Card>
         </>

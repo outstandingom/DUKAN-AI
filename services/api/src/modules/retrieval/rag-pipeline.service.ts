@@ -3,6 +3,7 @@ import type { Shop, VerificationStatus } from '../../types/domain.ts';
 import type { ProductMatch, RetrievedKnowledge } from './commerce-retrieval.interface.ts';
 import { CommerceRetrievalServiceImpl } from './commerce-retrieval.service.ts';
 import { GeminiService } from './gemini.service.ts';
+import { haversineDistanceKm, type GeoPoint } from './geo.ts';
 import { QueryUnderstandingService, type StructuredQuery } from './query-understanding.service.ts';
 
 export interface RagResponse {
@@ -26,7 +27,12 @@ export class RagPipelineService {
   private readonly queryUnderstanding = new QueryUnderstandingService();
   private readonly gemini = new GeminiService();
 
-  async run(store: CommerceStore, rawInput: string, shopId?: string): Promise<RagResponse> {
+  async run(
+    store: CommerceStore,
+    rawInput: string,
+    shopId?: string,
+    userLocation?: GeoPoint
+  ): Promise<RagResponse> {
     const retrieval = new CommerceRetrievalServiceImpl(store);
     const structured = this.queryUnderstanding.extract(rawInput);
 
@@ -47,16 +53,22 @@ export class RagPipelineService {
     let nearbyShops: Shop[] = [];
 
     if (structured.intent === 'shop_list') {
-      nearbyShops = [...store.shops].filter((s) => s.isActive).sort((a, b) => a.distanceKm - b.distanceKm);
+      nearbyShops = [...store.shops]
+        .filter((s) => s.isActive)
+        .map((s) => ({
+          ...s,
+          distanceKm: userLocation ? haversineDistanceKm(userLocation, { lat: s.lat, lng: s.lng }) : s.distanceKm,
+        }))
+        .sort((a, b) => a.distanceKm - b.distanceKm);
     } else if (structured.intent === 'knowledge_search') {
       knowledge = await retrieval.searchKnowledge({ rawQuery: rawInput, shopId, limit: 5 });
     } else if (structured.intent === 'hybrid_product_and_policy') {
       [products, knowledge] = await Promise.all([
-        retrieval.searchProducts({ rawQuery: rawInput, shopId, limit: 8 }),
+        retrieval.searchProducts({ rawQuery: rawInput, shopId, userLat: userLocation?.lat, userLng: userLocation?.lng, limit: 8 }),
         retrieval.searchKnowledge({ rawQuery: rawInput, shopId, limit: 4 }),
       ]);
     } else {
-      products = await retrieval.searchProducts({ rawQuery: rawInput, shopId, limit: 8 });
+      products = await retrieval.searchProducts({ rawQuery: rawInput, shopId, userLat: userLocation?.lat, userLng: userLocation?.lng, limit: 8 });
     }
 
     const sourceDocumentIds = knowledge.map((k) => k.documentId);
