@@ -78,31 +78,33 @@ html, body, #root {
   cursor: pointer;
 }
 
-/* Role Switcher */
+/* Role Switcher (Icon above label) */
 .role-strip {
   padding: 4px 16px 10px;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
-  overflow-x: auto;
   flex-shrink: 0;
-  scrollbar-width: none;
 }
-.role-strip::-webkit-scrollbar { display: none; }
+.role-strip.has-admin {
+  grid-template-columns: repeat(6, 1fr);
+}
 .role-pill {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--muted);
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 0.72rem;
+  padding: 8px 4px;
+  border-radius: 12px;
+  font-size: 0.65rem;
   font-weight: 600;
-  white-space: nowrap;
   cursor: pointer;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
 }
-.role-pill .material-symbols-rounded { font-size: 15px; }
+.role-pill .material-symbols-rounded { font-size: 19px; }
 .role-pill.active {
   background: var(--brand);
   border-color: var(--brand);

@@ -20,7 +20,7 @@ export function RoleSwitcher({ activeRole, isAdmin, onSelectRole }: RoleSwitcher
     : BASE_ROLES;
 
   return (
-    <div className="role-strip">
+    <div className={`role-strip ${isAdmin ? 'has-admin' : ''}`}>
       {roles.map((r) => (
         <button
           key={r.id}
@@ -28,7 +28,7 @@ export function RoleSwitcher({ activeRole, isAdmin, onSelectRole }: RoleSwitcher
           onClick={() => onSelectRole(r.id)}
         >
           <span className="material-symbols-rounded">{r.icon}</span>
-          {r.label}
+          <span>{r.label}</span>
         </button>
       ))}
     </div>
