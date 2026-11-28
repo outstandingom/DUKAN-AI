@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import type { CommerceStore } from '../../db/store.ts';
+import { requireAuth, requireRole } from '../auth/rbac.middleware.ts';
 
 export function createAdminRouter(store: CommerceStore): Router {
   const router = Router();
+  router.use(requireAuth, requireRole('admin'));
 
   router.get('/overview', (_req, res) => {
     res.json({

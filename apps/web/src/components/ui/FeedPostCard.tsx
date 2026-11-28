@@ -6,17 +6,13 @@ import type { ProductMatch } from '../../types/api';
 interface FeedPostCardProps {
   product: ProductMatch;
   addLabel?: string;
-  verifyLabel?: string;
   onAddToCart: (p: ProductMatch) => void;
-  onOpenCall: (p: ProductMatch) => void;
 }
 
 export function FeedPostCard({
   product,
   addLabel = 'ADD',
-  verifyLabel = 'Verify Stock',
   onAddToCart,
-  onOpenCall,
 }: FeedPostCardProps) {
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -75,9 +71,6 @@ export function FeedPostCard({
               {liked ? 'favorite' : 'favorite_border'}
             </span>
           </button>
-          <button className="icon-btn" onClick={() => onOpenCall(product)} aria-label="Verify by AI Call">
-            <span className="material-symbols-rounded" style={{ color: 'var(--muted)' }}>call</span>
-          </button>
           <button className="icon-btn" onClick={() => setSaved((v) => !v)} aria-label="Save">
             <span className="material-symbols-rounded" style={{ color: saved ? 'var(--brand)' : 'var(--muted)' }}>
               {saved ? 'bookmark' : 'bookmark_border'}
@@ -85,15 +78,9 @@ export function FeedPostCard({
           </button>
         </div>
 
-        {verified ? (
-          <Button variant="add" icon="add_shopping_cart" onClick={() => onAddToCart(product)}>
-            {addLabel}
-          </Button>
-        ) : (
-          <Button variant="call" icon="call" style={{ width: 'auto' }} onClick={() => onOpenCall(product)}>
-            {verifyLabel}
-          </Button>
-        )}
+        <Button variant="add" icon="add_shopping_cart" onClick={() => onAddToCart(product)}>
+          {addLabel}
+        </Button>
       </div>
     </article>
   );

@@ -55,13 +55,17 @@ export class EmbeddingGenerationService {
   }
 
   async generateEmbedding(text: string): Promise<number[]> {
-    const apiUrl = process.env.EMBEDDING_API_URL;
+    const apiUrl = process.env.EMBEDDING_API_URL?.trim();
     if (apiUrl) {
       try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        const apiKey = process.env.EMBEDDING_API_KEY?.trim();
+        if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
         const res = await fetch(apiUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: this.modelName, input: text }),
+          headers,
+          body: JSON.stringify({ model: this.modelName, input: text, inputs: text }),
         });
         if (res.ok) {
           const data = (await res.json()) as { data?: Array<{ embedding?: number[] }>; embedding?: number[] };

@@ -15,7 +15,6 @@ interface ShopViewProps {
   onQueryChange: (q: string) => void;
   onSearch: (q: string) => void;
   onAddToCart: (p: ProductMatch) => void;
-  onOpenCall: (p: ProductMatch) => void;
   onOpenVoice: () => void;
   onOpenOrders: () => void;
   onOpenServices: (query?: string) => void;
@@ -39,7 +38,6 @@ export function ShopView({
   onQueryChange,
   onSearch,
   onAddToCart,
-  onOpenCall,
   onOpenVoice,
   onOpenOrders,
   onOpenServices,
@@ -151,9 +149,7 @@ export function ShopView({
           key={`${p.shopId}-${p.variantId}`}
           product={p}
           addLabel={strings.addBtn}
-          verifyLabel={strings.verifyStockBtn}
           onAddToCart={onAddToCart}
-          onOpenCall={onOpenCall}
         />
       ))}
 

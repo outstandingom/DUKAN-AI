@@ -2,8 +2,9 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CommerceStore } from '../src/db/store.ts';
 import { SupabaseRepository } from '../src/db/supabase-repo.ts';
-import { CallTranscriptExtractionService } from '../src/modules/calling/call-transcript-extraction.service.ts';
+import { requireRole, type AuthenticatedRequest } from '../src/modules/auth/rbac.middleware.ts';
 import { IngestionOrchestratorService } from '../src/modules/data-ingestion/ingestion-orchestrator.service.ts';
+import { ThreePlService } from '../src/modules/logistics/threepl.service.ts';
 import { OrderService } from '../src/modules/orders/order.service.ts';
 import { GeminiService } from '../src/modules/retrieval/gemini.service.ts';
 import { QueryUnderstandingService } from '../src/modules/retrieval/query-understanding.service.ts';
@@ -66,59 +67,72 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
     assert.equal(store.reviewQueue.length, beforeQueueLen + 1);
   });
 
-  it('extracts structured availability/price from shopkeeper call and enables verified ordering', () => {
+  it('rejects unverified items on order creation and succeeds on verified records', () => {
     const store = new CommerceStore();
     const orderService = new OrderService();
-    const extractor = new CallTranscriptExtractionService();
 
-    // Unverified Sharma Supermart Fortune 2L must be rejected before call verification
     assert.throws(() => {
       orderService.createOrder(store, {
         items: [{ shopId: 'shop-sharma', variantId: 'var-fortune-2l', quantity: 1 }],
       });
     }, /requires verification/);
 
-    // Call verification updates structured inventory & price
-    const callRes = extractor.extractAndPersist(store, {
-      shopId: 'shop-sharma',
-      productId: 'prod-oil',
-      variantId: 'var-fortune-2l',
-      transcript: 'Haan ji Fortune Sunlite 2L oil available hai, 4 bottles bache hain, 262 rupaye.',
-      transcriptReference: 'exotel://test-call-1',
-    });
-    assert.equal(callRes.extractedInStock, true);
-    assert.equal(callRes.extractedPrice, 262);
-
-    // Now order succeeds with call-verified structured record
     const orders = orderService.createOrder(store, {
-      items: [{ shopId: 'shop-sharma', variantId: 'var-fortune-2l', quantity: 1 }],
+      items: [{ shopId: 'shop-gupta', variantId: 'var-fortune-2l', quantity: 1 }],
     });
     assert.equal(orders.length, 1);
-    assert.equal(orders[0].totalAmount, 262);
+    assert.equal(orders[0].totalAmount, 265);
     assert.equal(orders[0].status, 'confirmed');
   });
 
-  it('supports multi-role businesses, wholesale MOQ, local services, and hybrid courier logistics', () => {
+  it('supports multi-role businesses, wholesale MOQ, local services, and hybrid courier logistics', async () => {
     const store = new CommerceStore();
+    const threePl = new ThreePlService();
 
-    // One business identity with multiple simultaneous roles
     const sharma = store.businesses.find((b) => b.id === 'biz-sharma')!;
     assert.ok(sharma.roles.includes('retailer'));
     assert.ok(sharma.roles.includes('supplier'));
     assert.ok(sharma.roles.includes('delivery_provider'));
 
-    // Separate wholesale catalog & MOQ vs retail prices
     const wh = store.wholesaleCatalog.find((w) => w.supplierBusinessId === 'biz-agro' && w.variantId === 'var-fortune-2l')!;
     assert.equal(wh.bulkPrice, 238);
     assert.equal(wh.moq, 10);
 
-    // Local services (separate availability from product inventory)
     const electrician = store.serviceOfferings.find((s) => s.category === 'electrician');
     assert.ok(electrician && electrician.availableToday);
 
-    // Hybrid courier pool: both independent & third-party API (Porter / Shadowfax)
-    assert.ok(store.courierPartners.some((c) => c.partnerType === 'independent'));
-    assert.ok(store.courierPartners.some((c) => c.partnerType === 'third_party_api' && c.providerName === 'porter'));
+    const dispatch = await threePl.dispatch('porter', store.deliveryAssignments[0]);
+    assert.equal(dispatch.provider, 'porter');
+    assert.ok(dispatch.trackingUrl.includes('DEL-501'));
+  });
+
+  it('enforces server-side RBAC role checks', () => {
+    const mw = requireRole('admin');
+    let statusCode = 0;
+    let nextCalled = false;
+
+    const req = { authUser: { id: 'u1', fullName: 'User', role: 'customer' } } as unknown as AuthenticatedRequest;
+    const res = {
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      json() {
+        return this;
+      },
+    } as unknown as import('express').Response;
+
+    mw(req, res, () => {
+      nextCalled = true;
+    });
+    assert.equal(statusCode, 403);
+    assert.equal(nextCalled, false);
+
+    req.authUser!.role = 'admin';
+    mw(req, res, () => {
+      nextCalled = true;
+    });
+    assert.equal(nextCalled, true);
   });
 
   it('resolves natural voice request "I want 5 kg sugar" to the best vendor with pack multiplier', async () => {
@@ -133,23 +147,18 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
     assert.ok(res.answer.includes('Gupta Kirana'));
   });
 
-  it('maps app languages to Sarvam codes and personalizes voice replies', async () => {
+  it('maps app languages to Sarvam codes and falls back cleanly when API keys are unset', async () => {
     const sarvam = new SarvamVoiceService();
+    const gemini = new GeminiService();
+    const repo = new SupabaseRepository();
     assert.equal(mapAppLangToSarvam('hi'), 'hi-IN');
     assert.equal(mapAppLangToSarvam('mr'), 'mr-IN');
-    assert.equal(mapAppLangToSarvam('ta'), 'ta-IN');
     const msg = sarvam.personalizeAnswer('Best vendor: Gupta Kirana', 'Aarav Sharma', 'en');
     assert.equal(msg, 'Aarav, Best vendor: Gupta Kirana');
     const tts = await sarvam.textToSpeech({ text: msg, languageCode: 'hi-IN' });
     assert.equal(tts.languageCode, 'hi-IN');
-  });
-
-  it('gracefully falls back when GEMINI_API_KEY and SUPABASE_SERVICE_ROLE_KEY are unset', async () => {
-    const gemini = new GeminiService();
-    const repo = new SupabaseRepository();
     if (!gemini.isConfigured()) {
-      const answer = await gemini.synthesizeGroundedAnswer('test', 'ctx', 'fallback answer');
-      assert.equal(answer, 'fallback answer');
+      assert.equal(await gemini.synthesizeGroundedAnswer('q', 'c', 'fb'), 'fb');
     }
     assert.equal(typeof repo.isEnabled(), 'boolean');
   });

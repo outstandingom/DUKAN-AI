@@ -6,7 +6,6 @@ import { CommerceStore } from './db/store.ts';
 import { createAdminRouter } from './modules/admin/admin.routes.ts';
 import { createAuthRouter } from './modules/auth/auth.routes.ts';
 import { createBusinessesRouter } from './modules/businesses/businesses.routes.ts';
-import { createCallingRouter } from './modules/calling/calling.routes.ts';
 import { createIngestionRouter } from './modules/data-ingestion/ingestion.routes.ts';
 import { createHealthRouter } from './modules/health/health.routes.ts';
 import { createLogisticsRouter } from './modules/logistics/logistics.routes.ts';
@@ -76,7 +75,6 @@ export function createApp() {
   app.use('/api/auth', createAuthRouter());
   app.use('/api', createRetrievalRouter(store));
   app.use('/api/voice', createVoiceRouter(store));
-  app.use('/api/call', createCallingRouter(store));
   app.use('/api/orders', createOrdersRouter(store));
   app.use('/api/ops', createIngestionRouter(store));
   app.use('/api/businesses', createBusinessesRouter(store));

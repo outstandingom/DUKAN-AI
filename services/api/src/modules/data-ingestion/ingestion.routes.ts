@@ -1,12 +1,41 @@
 import { Router } from 'express';
+import multer from 'multer';
 import type { CommerceStore } from '../../db/store.ts';
+import { requireAuth, requireRole } from '../auth/rbac.middleware.ts';
 import { IngestionOrchestratorService } from './ingestion-orchestrator.service.ts';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
 export function createIngestionRouter(
   store: CommerceStore,
   ingestion = new IngestionOrchestratorService()
 ): Router {
   const router = Router();
+
+  // Multipart file upload (.csv, .xlsx, .xls, .pdf, scanned catalog image)
+  router.post('/ingest/upload', upload.single('file'), async (req, res) => {
+    try {
+      const file = req.file;
+      if (!file) {
+        return res.status(400).json({ error: 'Multipart file field "file" is required' });
+      }
+      const name = file.originalname.toLowerCase();
+      const ref = `upload://${file.originalname}`;
+
+      if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+        return res.json(await ingestion.ingestExcel(store, file.buffer, ref));
+      }
+      if (name.endsWith('.pdf') || file.mimetype.startsWith('image/')) {
+        return res.json(await ingestion.ingestPdf(store, file.buffer, ref));
+      }
+      return res.json(await ingestion.ingestCsv(store, file.buffer.toString('utf8'), ref));
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
 
   router.post('/ingest', async (req, res) => {
     try {
@@ -33,7 +62,7 @@ export function createIngestionRouter(
     });
   });
 
-  router.post('/review/:id', (req, res) => {
+  router.post('/review/:id', requireAuth, requireRole('admin', 'retailer'), (req, res) => {
     const item = store.reviewQueue.find((r) => r.id === req.params.id);
     if (!item) return res.status(404).json({ error: 'Review item not found' });
     item.status = req.body?.decision === 'approved' ? 'approved' : 'rejected';

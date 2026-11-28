@@ -7,7 +7,6 @@ import { AuthSheet } from './features/auth/AuthSheet';
 import { getStrings, type AppLanguage } from './lib/i18n';
 import { AdminView } from './features/admin/AdminView';
 import { CourierView } from './features/courier/CourierView';
-import { CallVerifySheet } from './features/customer/CallVerifySheet';
 import { CartView } from './features/customer/CartView';
 import { OrdersView } from './features/customer/OrdersView';
 import { ShopView } from './features/customer/ShopView';
@@ -47,10 +46,6 @@ export function App() {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [bookings, setBookings] = useState<ServiceBooking[]>([]);
   const [serviceQuery, setServiceQuery] = useState('');
-
-  const [callTarget, setCallTarget] = useState<ProductMatch | null>(null);
-  const [verifiedPrice, setVerifiedPrice] = useState<number | null>(null);
-  const [verifiedStock, setVerifiedStock] = useState<number | null>(null);
 
   const isAdmin = user?.role === 'admin' || new URLSearchParams(window.location.search).get('admin') === '1';
 
@@ -92,19 +87,6 @@ export function App() {
         status: overrideStatus ?? (p.verificationStatus === 'call_verified' ? 'Call Verified' : 'Verified'),
       },
     ]);
-  }
-
-  async function handleOpenCall(p: ProductMatch) {
-    setCallTarget(p);
-    setVerifiedPrice(null);
-    setVerifiedStock(null);
-    const res = await apiFetch<{ updatedPrice: number; updatedStock: number }>('/api/call/verify', {
-      method: 'POST',
-      body: JSON.stringify({ shopId: p.shopId, productId: p.productId, variantId: p.variantId }),
-    });
-    setVerifiedPrice(res.updatedPrice);
-    setVerifiedStock(res.updatedStock);
-    void runSearch(query);
   }
 
   async function handlePlaceOrder() {
@@ -191,7 +173,6 @@ export function App() {
             onQueryChange={setQuery}
             onSearch={runSearch}
             onAddToCart={(p) => addToCart(p)}
-            onOpenCall={handleOpenCall}
             onOpenVoice={() => setVoiceOpen(true)}
             onOpenOrders={() => setCustomerTab('orders')}
             onOpenServices={(q) => {
@@ -237,20 +218,6 @@ export function App() {
         user={user}
         onClose={() => setAuthOpen(false)}
         onAuthenticated={setUser}
-      />
-
-      <CallVerifySheet
-        open={Boolean(callTarget)}
-        target={callTarget}
-        verifiedPrice={verifiedPrice}
-        verifiedStock={verifiedStock}
-        onClose={() => setCallTarget(null)}
-        onConfirmAdd={() => {
-          if (callTarget && verifiedPrice !== null) {
-            addToCart(callTarget, verifiedPrice, 'Call Verified');
-          }
-          setCallTarget(null);
-        }}
       />
 
       <LanguageSheet

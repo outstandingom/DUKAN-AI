@@ -23,3 +23,15 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: EMBEDDING_API_URL
+        sync: false
+      - key: EMBEDDING_API_KEY
+        sync: false
+      - key: PORTER_API_KEY
+        sync: false
+      - key: SHADOWFAX_API_KEY
+        sync: false
+      - key: DUNZO_API_KEY
+        sync: false
+      - key: THREEPL_WEBHOOK_SECRET
+        sync: false

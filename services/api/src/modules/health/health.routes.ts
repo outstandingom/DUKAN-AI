@@ -34,6 +34,12 @@ export function createHealthRouter(store: CommerceStore): Router {
       integrations: {
         sarvamConfigured: sarvam.isConfigured(),
         geminiConfigured: gemini.isConfigured(),
+        embeddingServerConfigured: Boolean(process.env.EMBEDDING_API_URL?.trim()),
+        threePlConfigured: Boolean(
+          process.env.PORTER_API_KEY?.trim() ||
+            process.env.SHADOWFAX_API_KEY?.trim() ||
+            process.env.DUNZO_API_KEY?.trim()
+        ),
       },
       supabase,
     });
