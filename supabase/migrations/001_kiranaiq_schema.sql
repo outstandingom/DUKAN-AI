@@ -307,22 +307,43 @@ ALTER TABLE knowledge_documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE knowledge_chunks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE call_verification_results ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS customer_self_isolation ON customers;
 CREATE POLICY customer_self_isolation ON customers FOR ALL USING (auth.uid() = auth_user_id);
+
+DROP POLICY IF EXISTS retailer_shop_isolation ON shops;
 CREATE POLICY retailer_shop_isolation ON shops FOR ALL USING (retailer_id IN (SELECT id FROM retailers WHERE auth_user_id = auth.uid()));
+
+DROP POLICY IF EXISTS shops_public_read ON shops;
 CREATE POLICY shops_public_read ON shops FOR SELECT USING (is_active = TRUE);
+
+DROP POLICY IF EXISTS shop_inventory_public_read ON shop_inventory;
 CREATE POLICY shop_inventory_public_read ON shop_inventory FOR SELECT USING (TRUE);
+
+DROP POLICY IF EXISTS shop_inventory_owner_write ON shop_inventory;
 CREATE POLICY shop_inventory_owner_write ON shop_inventory FOR ALL USING (shop_id IN (SELECT s.id FROM shops s JOIN retailers r ON r.id = s.retailer_id WHERE r.auth_user_id = auth.uid()));
+
+DROP POLICY IF EXISTS product_prices_public_read ON product_prices;
 CREATE POLICY product_prices_public_read ON product_prices FOR SELECT USING (TRUE);
+
+DROP POLICY IF EXISTS product_prices_owner_write ON product_prices;
 CREATE POLICY product_prices_owner_write ON product_prices FOR ALL USING (shop_id IN (SELECT s.id FROM shops s JOIN retailers r ON r.id = s.retailer_id WHERE r.auth_user_id = auth.uid()));
+
+DROP POLICY IF EXISTS orders_isolation ON orders;
 CREATE POLICY orders_isolation ON orders FOR ALL USING (
   customer_id IN (SELECT id FROM customers WHERE auth_user_id = auth.uid())
   OR shop_id IN (SELECT s.id FROM shops s JOIN retailers r ON r.id = s.retailer_id WHERE r.auth_user_id = auth.uid())
 );
+
+DROP POLICY IF EXISTS knowledge_docs_read ON knowledge_documents;
 CREATE POLICY knowledge_docs_read ON knowledge_documents FOR SELECT USING (
   shop_id IS NULL OR verification_status IN ('verified', 'call_verified')
   OR shop_id IN (SELECT s.id FROM shops s JOIN retailers r ON r.id = s.retailer_id WHERE r.auth_user_id = auth.uid())
 );
+
+DROP POLICY IF EXISTS knowledge_chunks_read ON knowledge_chunks;
 CREATE POLICY knowledge_chunks_read ON knowledge_chunks FOR SELECT USING (document_id IN (SELECT id FROM knowledge_documents));
+
+DROP POLICY IF EXISTS call_verification_owner_only ON call_verification_results;
 CREATE POLICY call_verification_owner_only ON call_verification_results FOR SELECT USING (
   shop_id IN (SELECT s.id FROM shops s JOIN retailers r ON r.id = s.retailer_id WHERE r.auth_user_id = auth.uid())
 );

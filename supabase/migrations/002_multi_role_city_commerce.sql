@@ -157,27 +157,80 @@ CREATE TABLE IF NOT EXISTS platform_disputes (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- RLS POLICIES FOR MULTI-ROLE ISOLATION
+-- RLS POLICIES FOR MULTI-ROLE ISOLATION (Idempotent)
 ALTER TABLE businesses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE business_branches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE business_roles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE wholesale_catalog_prices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE b2b_procurement_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE service_offerings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE service_bookings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE courier_partners ENABLE ROW LEVEL SECURITY;
 ALTER TABLE delivery_assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE platform_commissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE platform_disputes ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS business_owner_isolation ON businesses;
 CREATE POLICY business_owner_isolation ON businesses
   FOR ALL USING (auth.uid() = owner_auth_user_id);
 
+DROP POLICY IF EXISTS business_public_verified_read ON businesses;
 CREATE POLICY business_public_verified_read ON businesses
   FOR SELECT USING (verification_status = 'verified');
 
+DROP POLICY IF EXISTS business_branches_public_read ON business_branches;
+CREATE POLICY business_branches_public_read ON business_branches
+  FOR SELECT USING (is_active = TRUE);
+
+DROP POLICY IF EXISTS business_branches_owner_write ON business_branches;
+CREATE POLICY business_branches_owner_write ON business_branches
+  FOR ALL USING (business_id IN (SELECT id FROM businesses WHERE owner_auth_user_id = auth.uid()));
+
+DROP POLICY IF EXISTS business_roles_owner_isolation ON business_roles;
+CREATE POLICY business_roles_owner_isolation ON business_roles
+  FOR ALL USING (business_id IN (SELECT id FROM businesses WHERE owner_auth_user_id = auth.uid()));
+
+DROP POLICY IF EXISTS wholesale_catalog_public_read ON wholesale_catalog_prices;
+CREATE POLICY wholesale_catalog_public_read ON wholesale_catalog_prices
+  FOR SELECT USING (TRUE);
+
+DROP POLICY IF EXISTS wholesale_catalog_supplier_write ON wholesale_catalog_prices;
+CREATE POLICY wholesale_catalog_supplier_write ON wholesale_catalog_prices
+  FOR ALL USING (supplier_business_id IN (SELECT id FROM businesses WHERE owner_auth_user_id = auth.uid()));
+
+DROP POLICY IF EXISTS b2b_participant_isolation ON b2b_procurement_requests;
 CREATE POLICY b2b_participant_isolation ON b2b_procurement_requests
   FOR ALL USING (
     buyer_business_id IN (SELECT id FROM businesses WHERE owner_auth_user_id = auth.uid())
     OR supplier_business_id IN (SELECT id FROM businesses WHERE owner_auth_user_id = auth.uid())
   );
 
+DROP POLICY IF EXISTS service_offerings_public_read ON service_offerings;
+CREATE POLICY service_offerings_public_read ON service_offerings
+  FOR SELECT USING (TRUE);
+
+DROP POLICY IF EXISTS service_offerings_owner_write ON service_offerings;
+CREATE POLICY service_offerings_owner_write ON service_offerings
+  FOR ALL USING (provider_business_id IN (SELECT id FROM businesses WHERE owner_auth_user_id = auth.uid()));
+
+DROP POLICY IF EXISTS service_booking_isolation ON service_bookings;
 CREATE POLICY service_booking_isolation ON service_bookings
   FOR ALL USING (
     customer_id IN (SELECT id FROM customers WHERE auth_user_id = auth.uid())
     OR provider_business_id IN (SELECT id FROM businesses WHERE owner_auth_user_id = auth.uid())
   );
+
+DROP POLICY IF EXISTS courier_self_isolation ON courier_partners;
+CREATE POLICY courier_self_isolation ON courier_partners
+  FOR ALL USING (auth.uid() = auth_user_id);
+
+DROP POLICY IF EXISTS delivery_assignments_courier_read ON delivery_assignments;
+CREATE POLICY delivery_assignments_courier_read ON delivery_assignments
+  FOR SELECT USING (
+    status = 'open'
+    OR courier_partner_id IN (SELECT id FROM courier_partners WHERE auth_user_id = auth.uid())
+  );
+
+DROP POLICY IF EXISTS platform_commissions_read ON platform_commissions;
+CREATE POLICY platform_commissions_read ON platform_commissions
+  FOR SELECT USING (TRUE);
