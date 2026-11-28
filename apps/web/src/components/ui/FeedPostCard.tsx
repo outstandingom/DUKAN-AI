@@ -5,11 +5,19 @@ import type { ProductMatch } from '../../types/api';
 
 interface FeedPostCardProps {
   product: ProductMatch;
+  addLabel?: string;
+  verifyLabel?: string;
   onAddToCart: (p: ProductMatch) => void;
   onOpenCall: (p: ProductMatch) => void;
 }
 
-export function FeedPostCard({ product, onAddToCart, onOpenCall }: FeedPostCardProps) {
+export function FeedPostCard({
+  product,
+  addLabel = 'ADD',
+  verifyLabel = 'Verify Stock',
+  onAddToCart,
+  onOpenCall,
+}: FeedPostCardProps) {
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -70,11 +78,11 @@ export function FeedPostCard({ product, onAddToCart, onOpenCall }: FeedPostCardP
 
         {verified ? (
           <Button variant="add" icon="add_shopping_cart" onClick={() => onAddToCart(product)}>
-            ADD
+            {addLabel}
           </Button>
         ) : (
           <Button variant="call" icon="call" style={{ width: 'auto' }} onClick={() => onOpenCall(product)}>
-            Verify Stock
+            {verifyLabel}
           </Button>
         )}
       </div>

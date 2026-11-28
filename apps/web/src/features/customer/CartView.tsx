@@ -1,24 +1,26 @@
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import type { UiStrings } from '../../lib/i18n';
 import type { CartItem } from '../../types/api';
 
 interface CartViewProps {
   items: CartItem[];
+  strings: UiStrings;
   onPlaceOrder: () => void;
 }
 
-export function CartView({ items, onPlaceOrder }: CartViewProps) {
+export function CartView({ items, strings, onPlaceOrder }: CartViewProps) {
   const total = items.reduce((sum, item) => sum + item.price, 0);
 
   return (
     <>
       <div className="sec-label">
-        <span>Your Basket</span>
-        <span>Live Verified</span>
+        <span>{strings.yourBasket}</span>
+        <span>{strings.liveStatus}</span>
       </div>
       {items.length === 0 ? (
-        <Card centered>Your basket is empty</Card>
+        <Card centered>{strings.emptyBasket}</Card>
       ) : (
         <>
           {items.map((c, idx) => (
@@ -35,11 +37,11 @@ export function CartView({ items, onPlaceOrder }: CartViewProps) {
           ))}
           <Card>
             <div className="row">
-              <span className="sub">Total Payable</span>
+              <span className="sub">{strings.totalPayable}</span>
               <span className="price">₹{total}</span>
             </div>
             <Button variant="primary" icon="check_circle" onClick={onPlaceOrder}>
-              Place Order
+              {strings.placeOrder}
             </Button>
           </Card>
         </>

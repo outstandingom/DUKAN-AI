@@ -3,6 +3,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { apiFetch } from '../../lib/api';
+import type { UiStrings } from '../../lib/i18n';
 import type { BusinessProfile, OrderRecord, WholesaleItem } from '../../types/api';
 
 const CAPABILITY_ROLES = [
@@ -12,7 +13,7 @@ const CAPABILITY_ROLES = [
   { id: 'inventory_manager', label: 'Inventory', desc: 'Track stock & auto-reorder' },
 ];
 
-export function RetailerView() {
+export function RetailerView({ strings }: { strings: UiStrings }) {
   const [business, setBusiness] = useState<BusinessProfile | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [wholesale, setWholesale] = useState<WholesaleItem[]>([]);
@@ -62,14 +63,12 @@ export function RetailerView() {
       <div className="editorial-hero">
         <div className="hero-pill">
           <span className="hero-pill-dot" />
-          Retail Supply • Multi-Role Store
+          {strings.retailerPill}
         </div>
         <h1 className="editorial-h1">
-          Manage Store, <span>Fulfil Orders.</span>
+          {strings.retailerTitleA} <span>{strings.retailerTitleB}</span>
         </h1>
-        <p className="editorial-sub">
-          Accept customer orders, toggle multi-role business capabilities, and replenish low stock from wholesale suppliers.
-        </p>
+        <p className="editorial-sub">{strings.retailerSub}</p>
       </div>
 
       <div className="metrics">

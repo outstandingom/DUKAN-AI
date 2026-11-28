@@ -64,6 +64,7 @@ export function ShopView({
         value={query}
         onChange={onQueryChange}
         onSubmit={onSearch}
+        submitLabel={strings.searchBtn}
         placeholder={strings.searchPlaceholder}
       />
 
@@ -94,12 +95,17 @@ export function ShopView({
       </button>
 
       <div className="sec-label">
-        <span>City Categories</span>
-        <span>4 Verticals</span>
+        <span>{strings.cityCategories}</span>
+        <span>{strings.verticals}</span>
       </div>
 
       <div className="dept-grid">
-        {CITY_DEPARTMENTS.map((d) => (
+        {[
+          { ...CITY_DEPARTMENTS[0], title: strings.deptKirana },
+          { ...CITY_DEPARTMENTS[1], title: strings.deptAtta },
+          { ...CITY_DEPARTMENTS[2], title: strings.deptWholesale },
+          { ...CITY_DEPARTMENTS[3], title: strings.deptServices },
+        ].map((d) => (
           <button
             key={d.id}
             className={`dept-tile ${activeDept === d.id ? 'active' : ''}`}
@@ -125,8 +131,8 @@ export function ShopView({
       </div>
 
       <div className="sec-label">
-        <span>Verified Nearby Feed</span>
-        <span>{products.length} Results</span>
+        <span>{strings.verifiedFeed}</span>
+        <span>{products.length} {strings.results}</span>
       </div>
 
       {products.length === 0 && knowledge.length === 0 && (
@@ -140,6 +146,8 @@ export function ShopView({
         <FeedPostCard
           key={`${p.shopId}-${p.variantId}`}
           product={p}
+          addLabel={strings.addBtn}
+          verifyLabel={strings.verifyStockBtn}
           onAddToCart={onAddToCart}
           onOpenCall={onOpenCall}
         />

@@ -4,10 +4,12 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { SearchBar } from '../../components/ui/SearchBar';
 import { apiFetch } from '../../lib/api';
+import type { UiStrings } from '../../lib/i18n';
 import type { ServiceOffering } from '../../types/api';
 
 interface ServicesViewProps {
   initialQuery?: string;
+  strings: UiStrings;
   onBooked: () => void;
 }
 
@@ -18,7 +20,7 @@ const SERVICE_CATS = [
   { id: 'plumber', label: 'Plumber', sub: 'प्लंबर', icon: 'plumbing', bg: '#EAF5EF', color: '#146C43' },
 ];
 
-export function ServicesView({ initialQuery = '', onBooked }: ServicesViewProps) {
+export function ServicesView({ initialQuery = '', strings, onBooked }: ServicesViewProps) {
   const [query, setQuery] = useState(initialQuery);
   const [services, setServices] = useState<ServiceOffering[]>([]);
   const [showProviderForm, setShowProviderForm] = useState(false);
@@ -59,14 +61,12 @@ export function ServicesView({ initialQuery = '', onBooked }: ServicesViewProps)
       <div className="editorial-hero">
         <div className="hero-pill">
           <span className="hero-pill-dot" />
-          City Services • Verified Professionals
+          {strings.servicesPill}
         </div>
         <h1 className="editorial-h1">
-          Book Local Pros, <span>Available Today.</span>
+          {strings.servicesTitleA} <span>{strings.servicesTitleB}</span>
         </h1>
-        <p className="editorial-sub">
-          Discover verified electricians, plumbers, AC technicians, and salons—or list your own local service business.
-        </p>
+        <p className="editorial-sub">{strings.servicesSub}</p>
       </div>
 
       {notice && <Badge tone="ok" icon="check_circle">{notice}</Badge>}

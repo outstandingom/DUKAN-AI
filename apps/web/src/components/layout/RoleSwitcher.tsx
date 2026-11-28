@@ -1,23 +1,25 @@
+import type { UiStrings } from '../../lib/i18n';
 import type { RoleMode } from '../../types/api';
 
 interface RoleSwitcherProps {
   activeRole: RoleMode;
   isAdmin: boolean;
+  strings: UiStrings;
   onSelectRole: (role: RoleMode) => void;
 }
 
-const BASE_ROLES: Array<{ id: RoleMode; label: string; icon: string }> = [
-  { id: 'customer', label: 'Customer', icon: 'person' },
-  { id: 'retailer', label: 'Retailer', icon: 'storefront' },
-  { id: 'supplier', label: 'Supplier', icon: 'warehouse' },
-  { id: 'courier', label: 'Courier', icon: 'local_shipping' },
-  { id: 'services', label: 'Services', icon: 'handyman' },
-];
+export function RoleSwitcher({ activeRole, isAdmin, strings, onSelectRole }: RoleSwitcherProps) {
+  const baseRoles: Array<{ id: RoleMode; label: string; icon: string }> = [
+    { id: 'customer', label: strings.roleCustomer, icon: 'person' },
+    { id: 'retailer', label: strings.roleRetailer, icon: 'storefront' },
+    { id: 'supplier', label: strings.roleSupplier, icon: 'warehouse' },
+    { id: 'courier', label: strings.roleCourier, icon: 'local_shipping' },
+    { id: 'services', label: strings.roleServices, icon: 'handyman' },
+  ];
 
-export function RoleSwitcher({ activeRole, isAdmin, onSelectRole }: RoleSwitcherProps) {
   const roles = isAdmin
-    ? [...BASE_ROLES, { id: 'admin' as RoleMode, label: 'Admin', icon: 'admin_panel_settings' }]
-    : BASE_ROLES;
+    ? [...baseRoles, { id: 'admin' as RoleMode, label: strings.roleAdmin, icon: 'admin_panel_settings' }]
+    : baseRoles;
 
   return (
     <div className={`role-strip ${isAdmin ? 'has-admin' : ''}`}>

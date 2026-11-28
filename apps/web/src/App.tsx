@@ -130,6 +130,7 @@ export function App() {
       <RoleSwitcher
         activeRole={role}
         isAdmin={isAdmin}
+        strings={strings}
         onSelectRole={(r) => {
           if (r === 'admin' && !isAdmin) return;
           setRole(r);
@@ -160,17 +161,18 @@ export function App() {
           />
         )}
         {role === 'customer' && customerTab === 'cart' && (
-          <CartView items={cart} onPlaceOrder={handlePlaceOrder} />
+          <CartView items={cart} strings={strings} onPlaceOrder={handlePlaceOrder} />
         )}
         {role === 'customer' && customerTab === 'orders' && (
-          <OrdersView orders={orders} bookings={bookings} />
+          <OrdersView orders={orders} bookings={bookings} strings={strings} />
         )}
-        {role === 'retailer' && <RetailerView />}
-        {role === 'supplier' && <SupplierView />}
-        {role === 'courier' && <CourierView />}
+        {role === 'retailer' && <RetailerView strings={strings} />}
+        {role === 'supplier' && <SupplierView strings={strings} />}
+        {role === 'courier' && <CourierView strings={strings} />}
         {role === 'services' && (
           <ServicesView
             initialQuery={serviceQuery}
+            strings={strings}
             onBooked={() => {
               void loadOrders();
               setRole('customer');
@@ -223,8 +225,12 @@ export function App() {
       <LanguageSheet
         open={langOpen}
         current={lang}
+        title={strings.translateTitle}
         onClose={() => setLangOpen(false)}
-        onSelect={setLang}
+        onSelect={(next) => {
+          setLang(next);
+          document.documentElement.lang = next;
+        }}
       />
 
       <BottomNav

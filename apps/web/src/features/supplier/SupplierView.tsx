@@ -3,9 +3,10 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { apiFetch } from '../../lib/api';
+import type { UiStrings } from '../../lib/i18n';
 import type { B2BRequest, WholesaleItem } from '../../types/api';
 
-export function SupplierView() {
+export function SupplierView({ strings }: { strings: UiStrings }) {
   const [catalog, setCatalog] = useState<WholesaleItem[]>([]);
   const [requests, setRequests] = useState<B2BRequest[]>([]);
   const [bulkPrice, setBulkPrice] = useState('235');
@@ -53,14 +54,12 @@ export function SupplierView() {
       <div className="editorial-hero">
         <div className="hero-pill">
           <span className="hero-pill-dot" />
-          Bulk Supply • Wholesale Depot
+          {strings.supplierPill}
         </div>
         <h1 className="editorial-h1">
-          Bulk Catalog, <span>B2B Dispatch.</span>
+          {strings.supplierTitleA} <span>{strings.supplierTitleB}</span>
         </h1>
-        <p className="editorial-sub">
-          Set wholesale bulk pricing and MOQ, manage warehouse inventory, and fulfil retailer purchase requests.
-        </p>
+        <p className="editorial-sub">{strings.supplierSub}</p>
       </div>
 
       <div className="metrics">

@@ -3,10 +3,18 @@ interface SearchBarProps {
   onChange: (val: string) => void;
   onSubmit?: (val: string) => void;
   placeholder: string;
+  submitLabel?: string;
   icon?: string;
 }
 
-export function SearchBar({ value, onChange, onSubmit, placeholder, icon = 'search' }: SearchBarProps) {
+export function SearchBar({
+  value,
+  onChange,
+  onSubmit,
+  placeholder,
+  submitLabel = 'Search',
+  icon = 'search',
+}: SearchBarProps) {
   return (
     <div className="search-bar">
       <span className="material-symbols-rounded">{icon}</span>
@@ -21,7 +29,7 @@ export function SearchBar({ value, onChange, onSubmit, placeholder, icon = 'sear
       />
       {onSubmit && (
         <button className="search-go-btn" onClick={() => onSubmit(value)}>
-          Search
+          {submitLabel}
         </button>
       )}
     </div>

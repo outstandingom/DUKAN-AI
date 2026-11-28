@@ -3,9 +3,10 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { apiFetch } from '../../lib/api';
+import type { UiStrings } from '../../lib/i18n';
 import type { CourierPartner, DeliveryAssignment } from '../../types/api';
 
-export function CourierView() {
+export function CourierView({ strings }: { strings: UiStrings }) {
   const [partners, setPartners] = useState<CourierPartner[]>([]);
   const [jobs, setJobs] = useState<DeliveryAssignment[]>([]);
   const [partnerName, setPartnerName] = useState('');
@@ -51,14 +52,12 @@ export function CourierView() {
       <div className="editorial-hero">
         <div className="hero-pill">
           <span className="hero-pill-dot" />
-          Hyperlocal Logistics • Independent &amp; 3PL
+          {strings.courierPill}
         </div>
         <h1 className="editorial-h1">
-          Accept Jobs, <span>Deliver Live.</span>
+          {strings.courierTitleA} <span>{strings.courierTitleB}</span>
         </h1>
-        <p className="editorial-sub">
-          Register as an independent courier or dispatch via Porter &amp; Shadowfax, confirm pickup, and complete OTP proof of delivery.
-        </p>
+        <p className="editorial-sub">{strings.courierSub}</p>
       </div>
 
       <div className="metrics">

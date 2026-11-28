@@ -1,17 +1,19 @@
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
+import type { UiStrings } from '../../lib/i18n';
 import type { OrderRecord, ServiceBooking } from '../../types/api';
 
 interface OrdersViewProps {
   orders: OrderRecord[];
   bookings: ServiceBooking[];
+  strings: UiStrings;
 }
 
-export function OrdersView({ orders, bookings }: OrdersViewProps) {
+export function OrdersView({ orders, bookings, strings }: OrdersViewProps) {
   return (
     <>
       <div className="sec-label">
-        <span>My Orders &amp; Service Bookings</span>
+        <span>{strings.myOrdersTitle}</span>
       </div>
       {orders.map((o) => (
         <Card key={o.id}>
