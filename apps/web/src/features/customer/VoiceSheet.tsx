@@ -81,10 +81,13 @@ export function VoiceSheet({ open, hindi, onClose, onProcessVoice }: VoiceSheetP
   async function submitPhrase(phrase: string) {
     const clean = phrase.trim();
     if (!clean) return;
+    setMicError(null);
     setProcessing(true);
     try {
       await onProcessVoice(clean);
       setTranscript('');
+    } catch (err) {
+      setMicError((err as Error).message || 'Could not reach AI backend. Please try again.');
     } finally {
       setProcessing(false);
     }
@@ -103,7 +106,7 @@ export function VoiceSheet({ open, hindi, onClose, onProcessVoice }: VoiceSheetP
         </button>
         <div className="title">
           {processing
-            ? 'Finding best vendor...'
+            ? 'Analyzing on Render AI Backend...'
             : listening
               ? 'Listening... tap to stop'
               : transcript

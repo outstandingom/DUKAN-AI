@@ -181,4 +181,24 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
     assert.equal(res.nearbyShops[0].name, 'Patel Provision Store');
     assert.equal(res.nearbyShops[0].distanceKm, 0);
   });
+
+  it('returns backend-driven uiAction triggers for services, orders, products, and policy answers', async () => {
+    const store = new CommerceStore();
+    const rag = new RagPipelineService();
+
+    const srv = await rag.run(store, 'electrician near me');
+    assert.equal(srv.uiAction.type, 'OPEN_SERVICES_TAB');
+    assert.equal(srv.uiAction.targetRole, 'services');
+
+    const ord = await rag.run(store, 'track my orders');
+    assert.equal(ord.uiAction.type, 'OPEN_ORDERS_TAB');
+    assert.equal(ord.uiAction.targetTab, 'orders');
+
+    const prod = await rag.run(store, 'I want 5 kg sugar');
+    assert.equal(prod.uiAction.type, 'OPEN_PRODUCT_RESULTS');
+    assert.equal(prod.uiAction.scrollToFeed, true);
+
+    const pol = await rag.run(store, 'Return policy for Gupta Kirana');
+    assert.equal(pol.uiAction.type, 'ANSWER_ONLY');
+  });
 });

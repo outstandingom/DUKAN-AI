@@ -43,10 +43,28 @@ export interface NearbyShop {
   openingHours: string;
 }
 
+export interface UiActionTrigger {
+  type:
+    | 'OPEN_PRODUCT_RESULTS'
+    | 'OPEN_NEARBY_SHOPS'
+    | 'OPEN_SERVICES_TAB'
+    | 'OPEN_CART_TAB'
+    | 'OPEN_ORDERS_TAB'
+    | 'OPEN_RETAILER_TAB'
+    | 'OPEN_SUPPLIER_TAB'
+    | 'OPEN_COURIER_TAB'
+    | 'ANSWER_ONLY';
+  targetRole: 'customer' | 'retailer' | 'supplier' | 'courier' | 'services';
+  targetTab?: 'shop' | 'cart' | 'orders';
+  filterQuery?: string;
+  scrollToFeed?: boolean;
+}
+
 export interface SearchResponse {
   products: ProductMatch[];
   knowledge: RetrievedKnowledge[];
   nearbyShops?: NearbyShop[];
+  uiAction?: UiActionTrigger;
   answer: string;
 }
 

@@ -1,11 +1,28 @@
 import type { CommerceStore } from '../../db/store.ts';
-import type { Shop, VerificationStatus } from '../../types/domain.ts';
+import type { ServiceOffering, Shop, VerificationStatus } from '../../types/domain.ts';
 import type { ProductMatch, RetrievedKnowledge } from './commerce-retrieval.interface.ts';
 import { CommerceRetrievalServiceImpl } from './commerce-retrieval.service.ts';
 import { GeminiService } from './gemini.service.ts';
 import { haversineDistanceKm, type GeoPoint } from './geo.ts';
 import { GroqService } from './groq.service.ts';
 import { QueryUnderstandingService, type StructuredQuery } from './query-understanding.service.ts';
+
+export interface UiActionTrigger {
+  type:
+    | 'OPEN_PRODUCT_RESULTS'
+    | 'OPEN_NEARBY_SHOPS'
+    | 'OPEN_SERVICES_TAB'
+    | 'OPEN_CART_TAB'
+    | 'OPEN_ORDERS_TAB'
+    | 'OPEN_RETAILER_TAB'
+    | 'OPEN_SUPPLIER_TAB'
+    | 'OPEN_COURIER_TAB'
+    | 'ANSWER_ONLY';
+  targetRole: 'customer' | 'retailer' | 'supplier' | 'courier' | 'services';
+  targetTab?: 'shop' | 'cart' | 'orders';
+  filterQuery?: string;
+  scrollToFeed?: boolean;
+}
 
 export interface RagResponse {
   structuredQuery: StructuredQuery;
@@ -18,6 +35,8 @@ export interface RagResponse {
   products: ProductMatch[];
   knowledge: RetrievedKnowledge[];
   nearbyShops: Shop[];
+  services: ServiceOffering[];
+  uiAction: UiActionTrigger;
   answer: string;
   needsClarification: boolean;
   needsCallVerification: boolean;
@@ -57,6 +76,89 @@ export class RagPipelineService {
     let products: ProductMatch[] = [];
     let knowledge: RetrievedKnowledge[] = [];
     let nearbyShops: Shop[] = [];
+    let services: ServiceOffering[] = [];
+    const lower = rawInput.toLowerCase();
+
+    // Backend-driven navigation & workflow triggers
+    const serviceMatch = lower.match(/\b(electrician|plumber|ac repair|ac_repair|mechanic|salon)\b/i);
+    if (serviceMatch) {
+      const cat = serviceMatch[1].toLowerCase().replace(' ', '_');
+      services = store.serviceOfferings.filter(
+        (s) => s.category.includes(cat) || s.title.toLowerCase().includes(serviceMatch[1].toLowerCase())
+      );
+      const topSrv = services[0];
+      return {
+        structuredQuery: structured,
+        retrievedContent: services.map((s) => `${s.title} by ${s.providerName} (₹${s.baseVisitFee})`).join('\n'),
+        sourceDocumentIds: [],
+        shopIds: [],
+        relevanceScores: [],
+        verificationStatus: 'verified',
+        lastUpdatedTimestamp: new Date().toISOString(),
+        products: [],
+        knowledge: [],
+        nearbyShops: [],
+        services,
+        uiAction: { type: 'OPEN_SERVICES_TAB', targetRole: 'services', filterQuery: cat },
+        answer: topSrv
+          ? `Found ${services.length} verified ${cat} provider(s) available today. Top match: ${topSrv.title} by ${topSrv.providerName} (₹${topSrv.baseVisitFee}).`
+          : `Opening local services for ${cat}.`,
+        needsClarification: false,
+        needsCallVerification: false,
+        grounded: true,
+      };
+    }
+
+    if (/\b(open|show|my)\s*(basket|cart)\b/i.test(lower)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_CART_TAB', targetRole: 'customer', targetTab: 'cart' },
+        answer: 'Opening your basket.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+    if (/\b(track|my|show)\s*(order|orders|booking|bookings)\b/i.test(lower)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_ORDERS_TAB', targetRole: 'customer', targetTab: 'orders' },
+        answer: 'Opening your orders and service bookings.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+    if (/\b(retailer|my store|shopkeeper)\s*(dashboard|workspace|tab|page)?\b/i.test(lower) && /\b(open|go to|show)\b/i.test(lower)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_RETAILER_TAB', targetRole: 'retailer' },
+        answer: 'Opening Retailer workspace.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+    if (/\b(wholesale|supplier)\b/i.test(lower) && /\b(open|go to|show|bulk)\b/i.test(lower)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_SUPPLIER_TAB', targetRole: 'supplier' },
+        answer: 'Opening Wholesale Supplier workspace.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+    if (/\b(courier|delivery jobs|delivery partner)\b/i.test(lower) && /\b(open|go to|show)\b/i.test(lower)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_COURIER_TAB', targetRole: 'courier' },
+        answer: 'Opening Courier & Logistics workspace.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
 
     if (structured.intent === 'shop_list') {
       nearbyShops = [...store.shops]
@@ -93,7 +195,8 @@ export class RagPipelineService {
     if (products.length === 0 && knowledge.length === 0 && nearbyShops.length === 0) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
-        verificationStatus: 'unverified', lastUpdatedTimestamp, products: [], knowledge: [], nearbyShops: [],
+        verificationStatus: 'unverified', lastUpdatedTimestamp, products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'ANSWER_ONLY', targetRole: 'customer', targetTab: 'shop', scrollToFeed: true },
         answer: 'I could not find a verified matching product or shop policy for your request. Could you clarify the brand, pack size, or shop name?',
         needsClarification: true, needsCallVerification: false, grounded: true,
       };
@@ -125,9 +228,16 @@ export class RagPipelineService {
         ? await this.gemini.synthesizeGroundedAnswer(rawInput, contextBlocks.join('\n'), fallbackAnswer)
         : fallbackAnswer;
 
+    const uiAction: UiActionTrigger =
+      products.length > 0
+        ? { type: 'OPEN_PRODUCT_RESULTS', targetRole: 'customer', targetTab: 'shop', scrollToFeed: true }
+        : nearbyShops.length > 0
+          ? { type: 'OPEN_NEARBY_SHOPS', targetRole: 'customer', targetTab: 'shop', scrollToFeed: true }
+          : { type: 'ANSWER_ONLY', targetRole: 'customer', targetTab: 'shop', scrollToFeed: true };
+
     return {
       structuredQuery: structured, retrievedContent: contextBlocks.join('\n'), sourceDocumentIds, shopIds, relevanceScores,
-      verificationStatus, lastUpdatedTimestamp, products, knowledge, nearbyShops, answer: finalAnswer,
+      verificationStatus, lastUpdatedTimestamp, products, knowledge, nearbyShops, services, uiAction, answer: finalAnswer,
       needsClarification: false, needsCallVerification: false, grounded: true,
     };
   }

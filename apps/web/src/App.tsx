@@ -130,15 +130,45 @@ export function App() {
     setCustomerTab('orders');
   }
 
-  async function handleVoiceProcess(phrase: string) {
-    const lower = phrase.toLowerCase();
-    if (/\b(electrician|plumber|ac repair|mechanic|salon)\b/i.test(lower)) {
-      setVoiceOpen(false);
-      setServiceQuery(lower.match(/\b(electrician|plumber|ac repair|mechanic|salon)\b/i)?.[0] ?? phrase);
-      setRole('services');
+  function applyBackendUiTrigger(res: SearchResponse) {
+    const action = res.uiAction;
+    if (!action) {
+      setRole('customer');
+      setCustomerTab('shop');
       return;
     }
 
+    if (action.type === 'OPEN_SERVICES_TAB') {
+      setServiceQuery(action.filterQuery || '');
+      setRole('services');
+      return;
+    }
+    if (action.type === 'OPEN_CART_TAB') {
+      setRole('customer');
+      setCustomerTab('cart');
+      return;
+    }
+    if (action.type === 'OPEN_ORDERS_TAB') {
+      void loadOrders();
+      setRole('customer');
+      setCustomerTab('orders');
+      return;
+    }
+    if (action.type === 'OPEN_RETAILER_TAB' || action.type === 'OPEN_SUPPLIER_TAB' || action.type === 'OPEN_COURIER_TAB') {
+      setRole(action.targetRole);
+      return;
+    }
+
+    setRole(action.targetRole || 'customer');
+    setCustomerTab(action.targetTab || 'shop');
+    if (action.scrollToFeed) {
+      setTimeout(() => {
+        document.getElementById('feed-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 90);
+    }
+  }
+
+  async function handleVoiceProcess(phrase: string) {
     const res = await apiFetch<
       SearchResponse & {
         tts?: { audioBase64: string | null; languageCode: string };
@@ -160,11 +190,7 @@ export function App() {
     setNearbyShops(res.nearbyShops ?? []);
     setAnswer(res.answer);
     setVoiceOpen(false);
-    setRole('customer');
-    setCustomerTab('shop');
-    setTimeout(() => {
-      document.getElementById('feed-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 80);
+    applyBackendUiTrigger(res);
 
     // Play customized voice response via Sarvam Bulbul TTS or browser SpeechSynthesis fallback
     if (res.tts?.audioBase64) {

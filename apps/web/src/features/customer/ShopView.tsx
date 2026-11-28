@@ -136,8 +136,10 @@ export function ShopView({
         <span>{products.length || nearbyShops.length} {strings.results}</span>
       </div>
 
-      {answer && (products.length > 0 || nearbyShops.length > 0) && (
-        <Badge tone="ok" icon="auto_awesome">{answer}</Badge>
+      {answer && (
+        <Badge tone={products.length > 0 || nearbyShops.length > 0 || knowledge.length > 0 ? 'ok' : 'warn'} icon="auto_awesome">
+          {answer}
+        </Badge>
       )}
 
       {products.length === 0 && knowledge.length === 0 && nearbyShops.length === 0 && (
