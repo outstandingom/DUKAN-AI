@@ -22,6 +22,28 @@ export function createServicesRouter(store: CommerceStore): Router {
     res.json({ services: items });
   });
 
+  // Register a new local service offering (Service Provider flow)
+  router.post('/', (req, res) => {
+    const { providerName, category, title, locality, baseVisitFee } = req.body ?? {};
+    if (!title || !category) {
+      return res.status(400).json({ error: 'title and category are required' });
+    }
+    const offering = {
+      id: `srv-${Date.now()}`,
+      providerBusinessId: 'biz-ramesh',
+      providerName: String(providerName || 'City Verified Pro').trim(),
+      category,
+      title: String(title).trim(),
+      locality: String(locality || 'Arera Colony').trim(),
+      distanceKm: 0.9,
+      baseVisitFee: Number(baseVisitFee) || 199,
+      availableToday: true,
+      verificationStatus: 'verified' as const,
+    };
+    store.serviceOfferings.unshift(offering);
+    res.status(201).json({ service: offering });
+  });
+
   router.get('/bookings', (_req, res) => res.json({ bookings: store.serviceBookings }));
 
   router.post('/bookings', (req, res) => {
