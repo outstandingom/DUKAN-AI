@@ -4,6 +4,7 @@ import type { ProductMatch, RetrievedKnowledge } from './commerce-retrieval.inte
 import { CommerceRetrievalServiceImpl } from './commerce-retrieval.service.ts';
 import { GeminiService } from './gemini.service.ts';
 import { haversineDistanceKm, type GeoPoint } from './geo.ts';
+import { GroqService } from './groq.service.ts';
 import { QueryUnderstandingService, type StructuredQuery } from './query-understanding.service.ts';
 
 export interface RagResponse {
@@ -25,6 +26,7 @@ export interface RagResponse {
 
 export class RagPipelineService {
   private readonly queryUnderstanding = new QueryUnderstandingService();
+  private readonly groq = new GroqService();
   private readonly gemini = new GeminiService();
 
   async run(
@@ -36,9 +38,13 @@ export class RagPipelineService {
     const retrieval = new CommerceRetrievalServiceImpl(store);
     const structured = this.queryUnderstanding.extract(rawInput);
 
-    // Enrich complex/ambiguous queries via Gemini LLM when GEMINI_API_KEY is configured
-    if (!structured.canonicalProductHint && !structured.brand && this.gemini.isConfigured()) {
-      const llmParsed = await this.gemini.extractStructuredQuery(rawInput);
+    // Enrich natural-language queries via Groq (primary fast LLM) or Gemini fallback
+    if (!structured.canonicalProductHint && !structured.brand) {
+      const llmParsed = this.groq.isConfigured()
+        ? await this.groq.extractStructuredQuery(rawInput)
+        : this.gemini.isConfigured()
+          ? await this.gemini.extractStructuredQuery(rawInput)
+          : null;
       if (llmParsed) {
         if (llmParsed.brand) structured.brand = llmParsed.brand;
         if (llmParsed.packageSize) structured.packageSize = llmParsed.packageSize;
@@ -113,9 +119,11 @@ export class RagPipelineService {
     if (knowledge.length > 0) answerParts.push(`${knowledge[0].title}: ${knowledge[0].content}`);
 
     const fallbackAnswer = answerParts.join(' ');
-    const finalAnswer = this.gemini.isConfigured()
-      ? await this.gemini.synthesizeGroundedAnswer(rawInput, contextBlocks.join('\n'), fallbackAnswer)
-      : fallbackAnswer;
+    const finalAnswer = this.groq.isConfigured()
+      ? await this.groq.synthesizeGroundedAnswer(rawInput, contextBlocks.join('\n'), fallbackAnswer)
+      : this.gemini.isConfigured()
+        ? await this.gemini.synthesizeGroundedAnswer(rawInput, contextBlocks.join('\n'), fallbackAnswer)
+        : fallbackAnswer;
 
     return {
       structuredQuery: structured, retrievedContent: contextBlocks.join('\n'), sourceDocumentIds, shopIds, relevanceScores,

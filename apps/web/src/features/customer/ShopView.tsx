@@ -131,7 +131,7 @@ export function ShopView({
         ))}
       </div>
 
-      <div className="sec-label">
+      <div id="feed-results" className="sec-label">
         <span>{strings.verifiedFeed}</span>
         <span>{products.length || nearbyShops.length} {strings.results}</span>
       </div>

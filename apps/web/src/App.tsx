@@ -78,6 +78,11 @@ export function App() {
     setKnowledge(res.knowledge);
     setNearbyShops(res.nearbyShops ?? []);
     setAnswer(res.answer);
+    if (q !== '2L Fortune oil') {
+      setTimeout(() => {
+        document.getElementById('feed-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
   }
 
   async function loadOrders() {
@@ -157,6 +162,9 @@ export function App() {
     setVoiceOpen(false);
     setRole('customer');
     setCustomerTab('shop');
+    setTimeout(() => {
+      document.getElementById('feed-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
 
     // Play customized voice response via Sarvam Bulbul TTS or browser SpeechSynthesis fallback
     if (res.tts?.audioBase64) {
