@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Badge } from './Badge';
 import { Button } from './Button';
-import { CategoryGraphic } from './CategoryGraphic';
 import type { ProductMatch } from '../../types/api';
 
 interface FeedPostCardProps {
@@ -16,12 +15,9 @@ export function FeedPostCard({ product, onAddToCart, onOpenCall }: FeedPostCardP
 
   const verified = product.verificationStatus === 'verified' || product.verificationStatus === 'call_verified';
   const label = `${product.variantName} (${product.packageSize}${product.unit})`;
-  const lower = label.toLowerCase();
-  const kind = lower.includes('oil') ? 'oil' : lower.includes('atta') ? 'atta' : 'default';
 
   return (
     <article className="feed-post">
-      {/* Instagram-style Post Header */}
       <div className="feed-header">
         <div className="shop-meta">
           <div
@@ -47,26 +43,26 @@ export function FeedPostCard({ product, onAddToCart, onOpenCall }: FeedPostCardP
         <Badge tone={verified ? 'ok' : 'warn'}>{product.verificationStatus}</Badge>
       </div>
 
-      {/* Visual Category Graphic */}
-      <CategoryGraphic
-        kind={kind}
-        priceLabel={`₹${product.price ?? '--'}`}
-        tagLabel={`${product.brandName} • ${product.packageSize}${product.unit}`}
-      />
+      <div className="feed-product-strip">
+        <div>
+          <div className="title">{label}</div>
+          <div className="sub">{product.brandName} • {product.canonicalName}</div>
+        </div>
+        <div className="price">₹{product.price ?? '--'}</div>
+      </div>
 
-      {/* Instagram-style Action Row */}
       <div className="feed-actions">
         <div className="feed-action-icons">
           <button className="icon-btn" onClick={() => setLiked((v) => !v)} aria-label="Like">
-            <span className="material-symbols-rounded" style={{ color: liked ? 'var(--mic)' : 'var(--text)' }}>
+            <span className="material-symbols-rounded" style={{ color: liked ? 'var(--accent)' : 'var(--muted)' }}>
               {liked ? 'favorite' : 'favorite_border'}
             </span>
           </button>
           <button className="icon-btn" onClick={() => onOpenCall(product)} aria-label="Verify by AI Call">
-            <span className="material-symbols-rounded">call</span>
+            <span className="material-symbols-rounded" style={{ color: 'var(--muted)' }}>call</span>
           </button>
           <button className="icon-btn" onClick={() => setSaved((v) => !v)} aria-label="Save">
-            <span className="material-symbols-rounded" style={{ color: saved ? 'var(--green)' : 'var(--text)' }}>
+            <span className="material-symbols-rounded" style={{ color: saved ? 'var(--brand)' : 'var(--muted)' }}>
               {saved ? 'bookmark' : 'bookmark_border'}
             </span>
           </button>
@@ -74,19 +70,13 @@ export function FeedPostCard({ product, onAddToCart, onOpenCall }: FeedPostCardP
 
         {verified ? (
           <Button variant="add" icon="add_shopping_cart" onClick={() => onAddToCart(product)}>
-            ADD • ₹{product.price ?? '--'}
+            ADD
           </Button>
         ) : (
           <Button variant="call" icon="call" style={{ width: 'auto' }} onClick={() => onOpenCall(product)}>
             Verify Stock
           </Button>
         )}
-      </div>
-
-      {/* Caption */}
-      <div className="feed-caption">
-        <strong>{product.shopName}</strong> {label} — {product.canonicalName}.{' '}
-        {verified ? 'Live verified stock ready for order.' : 'Tap Verify Stock to confirm via AI call.'}
       </div>
     </article>
   );

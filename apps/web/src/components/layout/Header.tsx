@@ -11,10 +11,12 @@ export function Header({ user, hindi, onOpenAuth, onToggleLang }: HeaderProps) {
   return (
     <header className="header">
       <div className="loc">
-        <span className="material-symbols-rounded">location_on</span>
+        <div className="loc-badge">
+          <span className="material-symbols-rounded">storefront</span>
+        </div>
         <div>
-          <div className="loc-main">DUKAN-AI • Bhopal</div>
-          <div className="loc-sub">City Commerce &amp; Voice Network</div>
+          <div className="loc-main">DUKAN-AI</div>
+          <div className="loc-sub">Bhopal • City Commerce Network</div>
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

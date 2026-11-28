@@ -19,6 +19,11 @@ export function SearchBar({ value, onChange, onSubmit, placeholder, icon = 'sear
           if (e.key === 'Enter' && onSubmit) onSubmit(value);
         }}
       />
+      {onSubmit && (
+        <button className="search-go-btn" onClick={() => onSubmit(value)}>
+          Search
+        </button>
+      )}
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
-import { CategoryStories } from '../../components/ui/CategoryStories';
 import { FeedPostCard } from '../../components/ui/FeedPostCard';
 import { SearchBar } from '../../components/ui/SearchBar';
 import type { ProductMatch, RetrievedKnowledge } from '../../types/api';
@@ -16,10 +15,19 @@ interface ShopViewProps {
   onSearch: (q: string) => void;
   onAddToCart: (p: ProductMatch) => void;
   onOpenCall: (p: ProductMatch) => void;
+  onOpenVoice: () => void;
+  onOpenOrders: () => void;
   onOpenServices: (query?: string) => void;
   onOpenWholesale: () => void;
   onOpenCourier: () => void;
 }
+
+const CITY_DEPARTMENTS = [
+  { id: 'kirana', title: 'Kirana & Oil', sub: 'दैनिक किराना', icon: 'storefront', bg: '#EAF5EF', color: '#146C43', query: '2L Fortune oil', kind: 'product' as const },
+  { id: 'atta', title: 'Atta & Staples', sub: 'आटा और अनाज', icon: 'bakery_dining', bg: '#FEF5E7', color: '#9A5B13', query: 'Aashirvaad Atta 5kg', kind: 'product' as const },
+  { id: 'wholesale', title: 'Wholesale B2B', sub: 'थोक और सप्लाई', icon: 'warehouse', bg: '#EFF6FF', color: '#1D4ED8', query: '', kind: 'wholesale' as const },
+  { id: 'services', title: 'Home Services', sub: 'इलेक्ट्रीशियन • AC', icon: 'handyman', bg: '#FDF3EC', color: '#C2591B', query: 'electrician', kind: 'service' as const },
+];
 
 export function ShopView({
   query,
@@ -31,37 +39,96 @@ export function ShopView({
   onSearch,
   onAddToCart,
   onOpenCall,
+  onOpenVoice,
+  onOpenOrders,
   onOpenServices,
   onOpenWholesale,
-  onOpenCourier,
 }: ShopViewProps) {
-  const [activeStory, setActiveStory] = useState('kirana');
+  const [activeDept, setActiveDept] = useState('kirana');
 
   return (
     <>
-      <CategoryStories
-        activeId={activeStory}
-        onSelect={(story) => {
-          setActiveStory(story.id);
-          if (story.kind === 'service') {
-            onOpenServices(story.query);
-          } else if (story.kind === 'wholesale') {
-            onOpenWholesale();
-          } else if (story.kind === 'courier') {
-            onOpenCourier();
-          } else {
-            onQueryChange(story.query);
-            onSearch(story.query);
-          }
-        }}
-      />
+      <div className="editorial-hero">
+        <div className="hero-pill">
+          <span className="hero-pill-dot" />
+          Bhopal Network • Live Verified Stock
+        </div>
+        <h1 className="editorial-h1">
+          One Voice, <span>Local Commerce.</span>
+        </h1>
+        <p className="editorial-sub">
+          Compare nearby kirana stock, verify prices via AI calls, or book trusted city services in seconds.
+        </p>
+      </div>
 
       <SearchBar
         value={query}
         onChange={onQueryChange}
         onSubmit={onSearch}
-        placeholder={hindi ? 'तेल, आटा, दूध या दुकान खोजें...' : 'Search kirana, wholesale, electrician...'}
+        placeholder={hindi ? 'तेल, आटा, दूध या दुकान खोजें...' : 'Search product, brand, or shop...'}
       />
+
+      <button className="action-card-dark" onClick={onOpenVoice}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="action-icon-box">
+            <span className="material-symbols-rounded">mic</span>
+          </div>
+          <div>
+            <div className="title">Speak to Order</div>
+            <div className="sub">Hindi &amp; Hinglish Voice Assistant</div>
+          </div>
+        </div>
+        <span className="material-symbols-rounded" style={{ color: '#FFFFFF' }}>north_east</span>
+      </button>
+
+      <button className="action-card-light" onClick={onOpenOrders}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="shop-avatar">
+            <span className="material-symbols-rounded">receipt_long</span>
+          </div>
+          <div>
+            <div className="title">Track Orders &amp; Bookings</div>
+            <div className="sub">Live Status</div>
+          </div>
+        </div>
+        <span className="material-symbols-rounded" style={{ color: 'var(--muted)' }}>chevron_right</span>
+      </button>
+
+      <div className="sec-label">
+        <span>City Categories</span>
+        <span>4 Verticals</span>
+      </div>
+
+      <div className="dept-grid">
+        {CITY_DEPARTMENTS.map((d) => (
+          <button
+            key={d.id}
+            className={`dept-tile ${activeDept === d.id ? 'active' : ''}`}
+            onClick={() => {
+              setActiveDept(d.id);
+              if (d.kind === 'service') onOpenServices(d.query);
+              else if (d.kind === 'wholesale') onOpenWholesale();
+              else {
+                onQueryChange(d.query);
+                onSearch(d.query);
+              }
+            }}
+          >
+            <div className="dept-icon" style={{ background: d.bg, color: d.color }}>
+              <span className="material-symbols-rounded">{d.icon}</span>
+            </div>
+            <div>
+              <div className="dept-title">{d.title}</div>
+              <div className="dept-sub">{d.sub}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <div className="sec-label">
+        <span>Verified Nearby Feed</span>
+        <span>{products.length} Results</span>
+      </div>
 
       {products.length === 0 && knowledge.length === 0 && (
         <Card>

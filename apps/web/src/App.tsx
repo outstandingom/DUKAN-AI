@@ -144,6 +144,8 @@ export function App() {
             onSearch={runSearch}
             onAddToCart={(p) => addToCart(p)}
             onOpenCall={handleOpenCall}
+            onOpenVoice={() => setVoiceOpen(true)}
+            onOpenOrders={() => setCustomerTab('orders')}
             onOpenServices={(q) => {
               if (q) setServiceQuery(q);
               setRole('services');
