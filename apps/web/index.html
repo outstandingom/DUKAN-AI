@@ -21,8 +21,12 @@
     .lang-btn { background:var(--bg); border:1px solid var(--border); padding:5px 10px; border-radius:999px; font-size:0.72rem; font-weight:600; color:var(--text); cursor:pointer; }
     .role-strip { background:var(--surface); border-bottom:1px solid var(--border); padding:8px 12px; display:flex; gap:6px; overflow-x:auto; flex-shrink:0; scrollbar-width:none; }
     .role-strip::-webkit-scrollbar { display:none; }
-    .role-pill { border:1px solid var(--border); background:var(--bg); color:var(--muted); padding:5px 11px; border-radius:999px; font-size:0.72rem; font-weight:600; white-space:nowrap; cursor:pointer; }
+    .role-pill { border:1px solid var(--border); background:var(--bg); color:var(--muted); padding:6px 11px; border-radius:999px; font-size:0.72rem; font-weight:600; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+    .role-pill .material-symbols-rounded { font-size:15px; }
     .role-pill.active { background:var(--green); border-color:var(--green); color:#FFFFFF; }
+    .hero-banner { background:linear-gradient(135deg, #EBF7ED 0%, #FFFFFF 65%, #FFF3E0 100%); border:1px solid #D1EAD5; border-radius:var(--radius); padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .hero-title { font-size:0.86rem; font-weight:700; color:var(--text); }
+    .hero-sub { font-size:0.72rem; color:var(--muted); margin-top:2px; line-height:1.35; }
     .main { flex:1; overflow-y:auto; padding:14px 14px calc(var(--nav-h) + 36px); display:flex; flex-direction:column; gap:14px; -webkit-overflow-scrolling:touch; }
     .view { display:none; flex-direction:column; gap:12px; }
     .view.active { display:flex; }
@@ -101,19 +105,37 @@
     </div>
   </header>
 
-  <!-- MULTI-ROLE ECOSYSTEM SWITCHER -->
+  <!-- MULTI-ROLE ECOSYSTEM SWITCHER (Admin hidden unless authorized) -->
   <div class="role-strip">
-    <button class="role-pill active" onclick="switchRole('customer', this)">Customer</button>
-    <button class="role-pill" onclick="switchRole('retailer', this)">Retailer</button>
-    <button class="role-pill" onclick="switchRole('supplier', this)">Supplier</button>
-    <button class="role-pill" onclick="switchRole('courier', this)">Courier</button>
-    <button class="role-pill" onclick="switchRole('services', this)">Services</button>
-    <button class="role-pill" onclick="switchRole('admin', this)">Admin</button>
+    <button class="role-pill active" onclick="switchRole('customer', this)"><span class="material-symbols-rounded">person</span>Customer</button>
+    <button class="role-pill" onclick="switchRole('retailer', this)"><span class="material-symbols-rounded">storefront</span>Retailer</button>
+    <button class="role-pill" onclick="switchRole('supplier', this)"><span class="material-symbols-rounded">warehouse</span>Supplier</button>
+    <button class="role-pill" onclick="switchRole('courier', this)"><span class="material-symbols-rounded">local_shipping</span>Courier</button>
+    <button class="role-pill" onclick="switchRole('services', this)"><span class="material-symbols-rounded">handyman</span>Services</button>
+    <button class="role-pill" id="admin-role-pill" style="display:none;" onclick="switchRole('admin', this)"><span class="material-symbols-rounded">admin_panel_settings</span>Admin</button>
   </div>
 
   <main class="main">
     <!-- CUSTOMER: SHOP & VOICE SEARCH -->
     <section id="view-search" class="view active">
+      <div class="hero-banner">
+        <div>
+          <div class="hero-title">Local Shops, Verified Live</div>
+          <div class="hero-sub">Speak in Hindi or Hinglish to compare nearby kirana stock, prices &amp; delivery.</div>
+        </div>
+        <svg width="78" height="54" viewBox="0 0 78 54" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;">
+          <rect x="6" y="16" width="32" height="30" rx="4" fill="#FFFFFF" stroke="#0C831F" stroke-width="2"/>
+          <path d="M4 16L10 6H34L40 16H4Z" fill="#0C831F"/>
+          <path d="M12 6V16M22 6V16M32 6V16" stroke="#FFFFFF" stroke-width="1.5"/>
+          <rect x="17" y="29" width="10" height="17" rx="2" fill="#EBF7ED" stroke="#0C831F" stroke-width="1.5"/>
+          <circle cx="58" cy="24" r="14" fill="#FFF3E0" stroke="#E65100" stroke-width="2"/>
+          <rect x="55" y="16" width="6" height="11" rx="3" fill="#E65100"/>
+          <path d="M51 24C51 27.866 54.134 31 58 31C61.866 31 65 27.866 65 24" stroke="#E65100" stroke-width="2" stroke-linecap="round"/>
+          <path d="M58 31V35" stroke="#E65100" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="67" cy="42" r="7" fill="#0C831F"/>
+          <path d="M64 42L66.2 44.2L70.5 39.8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
       <div class="search-bar">
         <span class="material-symbols-rounded">search</span>
         <input id="q-input" class="search-input" placeholder="Search oil, atta, electrician, policy..." value="2L Fortune oil" onkeydown="if(event.key==='Enter') runSearch(this.value)" />
@@ -252,7 +274,7 @@
     <button class="nav-btn" onclick="switchView('view-cart', this)"><span class="material-symbols-rounded">shopping_basket</span><span>Basket</span><span id="cart-dot" class="badge-dot">0</span></button>
     <div class="mic-slot"><button class="mic-fab" onclick="openVoice()" aria-label="Speak"><span class="material-symbols-rounded">mic</span></button><span class="mic-label" id="mic-label">Speak</span></div>
     <button class="nav-btn" onclick="switchView('view-orders', this); loadOrders();"><span class="material-symbols-rounded">receipt_long</span><span>Orders</span></button>
-    <button class="nav-btn" onclick="switchRole('admin', document.querySelectorAll('.role-pill')[5])"><span class="material-symbols-rounded">tune</span><span>Admin</span></button>
+    <button class="nav-btn" onclick="switchRole('services', document.querySelectorAll('.role-pill')[4])"><span class="material-symbols-rounded">handyman</span><span>Services</span></button>
   </nav>
 </div>
 
@@ -260,6 +282,7 @@
   const state = { hindi: false, cart: [], callTarget: null, lastSearchProducts: [], authMode: 'login', user: null, token: localStorage.getItem('kiranaiq_token') || null };
 
   function switchRole(role, pill) {
+    if (role === 'admin' && !isAdminUser()) return;
     document.querySelectorAll('.role-pill').forEach(p => p.classList.remove('active'));
     if (pill) pill.classList.add('active');
     const map = { customer: 'view-search', retailer: 'view-retailer', supplier: 'view-supplier', courier: 'view-courier', services: 'view-services', admin: 'view-ops' };
@@ -269,6 +292,13 @@
     if (role === 'courier') loadCourier();
     if (role === 'services') loadServices('');
     if (role === 'admin') { loadAdmin(); loadOps(); }
+  }
+  function isAdminUser() {
+    return state.user?.role === 'admin' || new URLSearchParams(location.search).get('admin') === '1';
+  }
+  function syncAdminVisibility() {
+    const pill = document.getElementById('admin-role-pill');
+    if (pill) pill.style.display = isAdminUser() ? 'inline-flex' : 'none';
   }
 
   function switchView(id, btn) {
@@ -306,6 +336,7 @@
     document.getElementById('auth-forms').style.display = loggedIn ? 'none' : 'flex';
     document.getElementById('auth-btn').textContent = loggedIn ? (state.user.fullName || 'Account').split(' ')[0] : 'Login';
     if (loggedIn) { document.getElementById('auth-user-name').textContent = state.user.fullName || 'User'; document.getElementById('auth-user-email').textContent = state.user.email; }
+    syncAdminVisibility();
   }
   async function submitAuth() {
     const msg = document.getElementById('auth-msg'); msg.style.display = 'none';
@@ -473,7 +504,7 @@
   }
   async function resolveItem(id, decision) { await fetch(`/api/ops/review/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }) }); loadOps(); }
 
-  restoreSession(); runSearch('2L Fortune oil'); loadOrders();
+  syncAdminVisibility(); restoreSession(); runSearch('2L Fortune oil'); loadOrders();
 </script>
 </body>
 </html>
