@@ -1,0 +1,97 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { CommerceStore } from '../src/db/store.ts';
+import { CallTranscriptExtractionService } from '../src/modules/calling/call-transcript-extraction.service.ts';
+import { IngestionOrchestratorService } from '../src/modules/data-ingestion/ingestion-orchestrator.service.ts';
+import { OrderService } from '../src/modules/orders/order.service.ts';
+import { QueryUnderstandingService } from '../src/modules/retrieval/query-understanding.service.ts';
+import { RagPipelineService } from '../src/modules/retrieval/rag-pipeline.service.ts';
+
+describe('KiranaIQ Data Intelligence & RAG Platform', () => {
+  it('extracts Hinglish quantity, brand, and product from natural speech', () => {
+    const qu = new QueryUnderstandingService();
+    const res = qu.extract('Mujhe do litre Fortune ka tel chahiye.');
+    assert.equal(res.brand, 'Fortune');
+    assert.equal(res.packageSize, 2);
+    assert.equal(res.unit, 'l');
+    assert.equal(res.canonicalProductHint, 'Cooking Oil');
+    assert.equal(res.language, 'hinglish');
+  });
+
+  it('enforces brand & variant locks in hybrid search (never overridden by semantic similarity)', async () => {
+    const store = new CommerceStore();
+    const rag = new RagPipelineService();
+    const res = await rag.run(store, 'Mujhe do litre Fortune ka tel chahiye');
+    assert.ok(res.products.length >= 1);
+    for (const p of res.products) {
+      assert.equal(p.brandName, 'Fortune');
+      assert.equal(p.packageSize, 2);
+      assert.equal(p.unit, 'l');
+    }
+  });
+
+  it('combines Path A (products) and Path B (shop policies) for hybrid queries', async () => {
+    const store = new CommerceStore();
+    const rag = new RagPipelineService();
+    const res = await rag.run(store, 'Which nearby shop has a 1L pack of Fortune oil and offers delivery?');
+    assert.ok(res.products.some((p) => p.variantId === 'var-fortune-1l' && p.deliveryAvailable));
+    assert.ok(res.knowledge.some((k) => k.documentType === 'delivery_policy'));
+  });
+
+  it('never fabricates answers for unavailable products', async () => {
+    const store = new CommerceStore();
+    const rag = new RagPipelineService();
+    const res = await rag.run(store, 'iPhone 16 Pro Max 256GB');
+    assert.equal(res.products.length, 0);
+    assert.equal(res.needsClarification, true);
+    assert.equal(res.grounded, true);
+  });
+
+  it('routes uncertain CSV rows to human review without overwriting verified records', async () => {
+    const store = new CommerceStore();
+    const orchestrator = new IngestionOrchestratorService();
+    const csv = [
+      'product_name,brand,package_size,unit,price,in_stock,shop_id',
+      'Fortune Sunlite Oil,Fortune,2,l,265,true,shop-gupta',
+      'Fortun Tel 2Ltr,,,,255,true,shop-sharma',
+    ].join('\n');
+
+    const beforeQueueLen = store.reviewQueue.length;
+    const summary = await orchestrator.ingestCsv(store, csv, 'csv://test-batch');
+    assert.equal(summary.syncedCount, 1);
+    assert.equal(summary.queuedForReviewCount, 1);
+    assert.equal(store.reviewQueue.length, beforeQueueLen + 1);
+  });
+
+  it('extracts structured availability/price from shopkeeper call and enables verified ordering', () => {
+    const store = new CommerceStore();
+    const orderService = new OrderService();
+    const extractor = new CallTranscriptExtractionService();
+
+    // Unverified Sharma Supermart Fortune 2L must be rejected before call verification
+    assert.throws(() => {
+      orderService.createOrder(store, {
+        items: [{ shopId: 'shop-sharma', variantId: 'var-fortune-2l', quantity: 1 }],
+      });
+    }, /requires verification/);
+
+    // Call verification updates structured inventory & price
+    const callRes = extractor.extractAndPersist(store, {
+      shopId: 'shop-sharma',
+      productId: 'prod-oil',
+      variantId: 'var-fortune-2l',
+      transcript: 'Haan ji Fortune Sunlite 2L oil available hai, 4 bottles bache hain, 262 rupaye.',
+      transcriptReference: 'exotel://test-call-1',
+    });
+    assert.equal(callRes.extractedInStock, true);
+    assert.equal(callRes.extractedPrice, 262);
+
+    // Now order succeeds with call-verified structured record
+    const orders = orderService.createOrder(store, {
+      items: [{ shopId: 'shop-sharma', variantId: 'var-fortune-2l', quantity: 1 }],
+    });
+    assert.equal(orders.length, 1);
+    assert.equal(orders[0].totalAmount, 262);
+    assert.equal(orders[0].status, 'confirmed');
+  });
+});

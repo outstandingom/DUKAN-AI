@@ -1,0 +1,79 @@
+import type { CommerceStore } from '../../db/store.ts';
+import type { VerificationStatus } from '../../types/domain.ts';
+import type { ProductMatch, RetrievedKnowledge } from './commerce-retrieval.interface.ts';
+import { CommerceRetrievalServiceImpl } from './commerce-retrieval.service.ts';
+import { QueryUnderstandingService, type StructuredQuery } from './query-understanding.service.ts';
+
+export interface RagResponse {
+  structuredQuery: StructuredQuery;
+  retrievedContent: string;
+  sourceDocumentIds: string[];
+  shopIds: string[];
+  relevanceScores: number[];
+  verificationStatus: VerificationStatus | 'mixed';
+  lastUpdatedTimestamp: string;
+  products: ProductMatch[];
+  knowledge: RetrievedKnowledge[];
+  answer: string;
+  needsClarification: boolean;
+  needsCallVerification: boolean;
+  grounded: boolean;
+}
+
+export class RagPipelineService {
+  private readonly queryUnderstanding = new QueryUnderstandingService();
+
+  async run(store: CommerceStore, rawInput: string, shopId?: string): Promise<RagResponse> {
+    const retrieval = new CommerceRetrievalServiceImpl(store);
+    const structured = this.queryUnderstanding.extract(rawInput);
+
+    let products: ProductMatch[] = [];
+    let knowledge: RetrievedKnowledge[] = [];
+
+    if (structured.intent === 'knowledge_search') {
+      knowledge = await retrieval.searchKnowledge({ rawQuery: rawInput, shopId, limit: 5 });
+    } else if (structured.intent === 'hybrid_product_and_policy') {
+      [products, knowledge] = await Promise.all([
+        retrieval.searchProducts({ rawQuery: rawInput, shopId, limit: 8 }),
+        retrieval.searchKnowledge({ rawQuery: rawInput, shopId, limit: 4 }),
+      ]);
+    } else {
+      products = await retrieval.searchProducts({ rawQuery: rawInput, shopId, limit: 8 });
+    }
+
+    const sourceDocumentIds = knowledge.map((k) => k.documentId);
+    const shopIds = Array.from(new Set([...products.map((p) => p.shopId), ...knowledge.map((k) => k.shopId).filter((id): id is string => Boolean(id))]));
+    const relevanceScores = [...products.map((p) => p.rrfScore), ...knowledge.map((k) => k.relevanceScore)];
+    const statuses = new Set<VerificationStatus>([...products.map((p) => p.verificationStatus), ...knowledge.map((k) => k.verificationStatus)]);
+    const verificationStatus: RagResponse['verificationStatus'] = statuses.size === 1 ? Array.from(statuses)[0] : statuses.size > 1 ? 'mixed' : 'unverified';
+    const timestamps = [...products.map((p) => p.lastUpdatedAt), ...knowledge.map((k) => k.lastUpdatedAt)].sort();
+    const lastUpdatedTimestamp = timestamps[timestamps.length - 1] ?? new Date().toISOString();
+
+    const contextBlocks: string[] = [
+      ...products.slice(0, 5).map((p) => `[PRODUCT] ${p.variantName} (${p.packageSize}${p.unit}) at ${p.shopName} — ₹${p.price ?? 'N/A'}, stock=${p.inStock ? 'in_stock' : 'out_of_stock'}, status=${p.verificationStatus}`),
+      ...knowledge.slice(0, 4).map((k) => `[DOC:${k.documentId}] ${k.title}: ${k.content} (status=${k.verificationStatus})`),
+    ];
+
+    if (products.length === 0 && knowledge.length === 0) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'unverified', lastUpdatedTimestamp, products: [], knowledge: [],
+        answer: 'I could not find a verified matching product or shop policy for your request. Could you clarify the brand, pack size, or shop name?',
+        needsClarification: true, needsCallVerification: false, grounded: true,
+      };
+    }
+
+    const answerParts: string[] = [];
+    if (products.length > 0) {
+      const top = products[0];
+      answerParts.push(`Found ${top.variantName} (${top.packageSize}${top.unit}) at ${top.shopName} for ₹${top.price ?? 'N/A'} (${top.verificationStatus}).`);
+    }
+    if (knowledge.length > 0) answerParts.push(`${knowledge[0].title}: ${knowledge[0].content}`);
+
+    return {
+      structuredQuery: structured, retrievedContent: contextBlocks.join('\n'), sourceDocumentIds, shopIds, relevanceScores,
+      verificationStatus, lastUpdatedTimestamp, products, knowledge, answer: answerParts.join(' '),
+      needsClarification: false, needsCallVerification: products.some((p) => p.verificationStatus === 'unverified' || p.verificationStatus === 'stale'), grounded: true,
+    };
+  }
+}

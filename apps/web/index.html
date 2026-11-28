@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>KiranaIQ — Local Grocery & Voice Order</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0,0&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#F5F6F8; --surface:#FFFFFF; --text:#18181B; --muted:#71717A; --border:#E4E4E7; --green:#0C831F; --green-soft:#EBF7ED; --mic:#E65100; --mic-glow:rgba(230,81,0,0.28); --amber:#B45309; --amber-soft:#FEF3C7; --radius:14px; --nav-h:66px; }
+    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+    html,body { height:100%; background:#E4E4E7; font-family:'Inter','Noto Sans Devanagari',system-ui,sans-serif; color:var(--text); -webkit-font-smoothing:antialiased; }
+    .material-symbols-rounded { font-size:22px; line-height:1; user-select:none; }
+    .app { width:100%; max-width:440px; height:100dvh; margin:0 auto; background:var(--bg); display:flex; flex-direction:column; position:relative; overflow:hidden; }
+    .header { background:var(--surface); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); flex-shrink:0; }
+    .loc { display:flex; align-items:center; gap:6px; }
+    .loc .material-symbols-rounded { color:var(--green); font-size:20px; }
+    .loc-main { font-size:0.9rem; font-weight:700; letter-spacing:-0.01em; }
+    .loc-sub { font-size:0.72rem; color:var(--muted); }
+    .lang-btn { background:var(--bg); border:1px solid var(--border); padding:5px 11px; border-radius:999px; font-size:0.74rem; font-weight:600; color:var(--text); cursor:pointer; }
+    .main { flex:1; overflow-y:auto; padding:14px 14px calc(var(--nav-h) + 36px); display:flex; flex-direction:column; gap:14px; -webkit-overflow-scrolling:touch; }
+    .view { display:none; flex-direction:column; gap:14px; }
+    .view.active { display:flex; }
+    .search-bar { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; display:flex; align-items:center; gap:8px; }
+    .search-bar:focus-within { border-color:var(--green); }
+    .search-bar .material-symbols-rounded { color:var(--muted); font-size:20px; }
+    .search-input { flex:1; border:none; outline:none; font-size:0.9rem; color:var(--text); background:transparent; font-family:inherit; }
+    .cat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+    .cat-tile { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 6px; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; font-size:0.72rem; font-weight:600; color:var(--text); }
+    .cat-tile.active { border-color:var(--green); background:var(--green-soft); color:var(--green); }
+    .cat-icon { width:34px; height:34px; border-radius:10px; background:var(--bg); display:flex; align-items:center; justify-content:center; color:var(--green); }
+    .cat-tile.active .cat-icon { background:#FFFFFF; }
+    .sec-label { font-size:0.74rem; font-weight:600; color:var(--muted); display:flex; justify-content:space-between; align-items:center; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; display:flex; flex-direction:column; gap:10px; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .shop-meta { display:flex; align-items:center; gap:10px; }
+    .shop-avatar { width:42px; height:42px; border-radius:10px; background:var(--green-soft); color:var(--green); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .title { font-size:0.92rem; font-weight:600; }
+    .sub { font-size:0.76rem; color:var(--muted); margin-top:2px; }
+    .price { font-size:1.08rem; font-weight:700; }
+    .pill { display:inline-flex; align-items:center; gap:4px; font-size:0.7rem; font-weight:600; padding:3px 8px; border-radius:6px; width:fit-content; }
+    .pill .material-symbols-rounded { font-size:14px; }
+    .pill.ok { background:var(--green-soft); color:var(--green); }
+    .pill.warn { background:var(--amber-soft); color:var(--amber); }
+    .delivery-tag { display:inline-flex; align-items:center; gap:4px; font-size:0.74rem; color:var(--muted); }
+    .delivery-tag .material-symbols-rounded { font-size:15px; color:var(--green); }
+    .btn { height:38px; border:none; border-radius:10px; font-size:0.82rem; font-weight:700; font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:0 16px; }
+    .btn .material-symbols-rounded { font-size:17px; }
+    .btn-add { background:var(--green-soft); color:var(--green); border:1px solid #B7E4C0; }
+    .btn-add:active { background:var(--green); color:#FFF; }
+    .btn-primary { background:var(--green); color:#FFFFFF; width:100%; height:44px; font-size:0.88rem; }
+    .btn-call { background:var(--amber-soft); color:var(--amber); border:1px solid #FDE68A; width:100%; }
+    .btn-outline { background:transparent; border:1px solid var(--border); color:var(--text); }
+    .seg { display:grid; grid-template-columns:repeat(3,1fr); background:#E4E4E7; padding:3px; border-radius:10px; }
+    .seg-btn { border:none; background:transparent; padding:7px 4px; border-radius:8px; font-size:0.75rem; font-weight:600; color:var(--muted); cursor:pointer; }
+    .seg-btn.active { background:var(--surface); color:var(--text); }
+    .ops-sub { display:none; flex-direction:column; gap:10px; }
+    .ops-sub.active { display:flex; }
+    .metrics { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .metric { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px; }
+    .metric-val { font-size:1.2rem; font-weight:700; margin-top:2px; color:var(--green); }
+    .nav { position:absolute; bottom:0; left:0; right:0; height:var(--nav-h); background:var(--surface); border-top:1px solid var(--border); display:grid; grid-template-columns:1fr 1fr 82px 1fr 1fr; align-items:center; padding-bottom:env(safe-area-inset-bottom); z-index:30; }
+    .nav-btn { border:none; background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:0.68rem; font-weight:500; color:var(--muted); cursor:pointer; position:relative; height:100%; }
+    .nav-btn.active { color:var(--green); font-weight:600; }
+    .badge-dot { position:absolute; top:8px; right:22%; min-width:16px; height:16px; border-radius:99px; background:var(--green); color:#FFF; font-size:0.64rem; font-weight:700; display:none; align-items:center; justify-content:center; }
+    .badge-dot.show { display:flex; }
+    .mic-slot { display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; height:100%; }
+    .mic-fab { position:absolute; top:-22px; width:60px; height:60px; border-radius:50%; border:4px solid var(--surface); background:var(--mic); color:#FFFFFF; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 8px 20px var(--mic-glow); transition:transform 0.15s; }
+    .mic-fab:active { transform:scale(0.94); }
+    .mic-fab .material-symbols-rounded { font-size:28px; }
+    .mic-label { margin-top:34px; font-size:0.68rem; font-weight:600; color:var(--mic); }
+    .backdrop { position:absolute; inset:0; background:rgba(24,24,27,0.45); backdrop-filter:blur(2px); display:none; align-items:flex-end; z-index:60; }
+    .backdrop.open { display:flex; }
+    .sheet { width:100%; background:var(--surface); border-radius:22px 22px 0 0; padding:14px 18px 26px; display:flex; flex-direction:column; gap:14px; }
+    .handle { width:36px; height:4px; background:#D4D4D8; border-radius:99px; margin:0 auto; }
+    .voice-stage { display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px; padding:6px 0; }
+    .mic-orb { width:72px; height:72px; border-radius:50%; background:var(--mic); color:#FFFFFF; display:flex; align-items:center; justify-content:center; animation:pulse 1.5s infinite; }
+    .mic-orb .material-symbols-rounded { font-size:34px; }
+    @keyframes pulse { 0%{box-shadow:0 0 0 0 var(--mic-glow);} 70%{box-shadow:0 0 0 18px rgba(230,81,0,0);} 100%{box-shadow:0 0 0 0 rgba(230,81,0,0);} }
+    .cmd-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .cmd-btn { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px; text-align:left; font-size:0.78rem; font-weight:600; color:var(--text); cursor:pointer; }
+    .bar-track { width:100%; height:6px; background:var(--bg); border-radius:99px; overflow:hidden; }
+    .bar-fill { height:100%; width:0%; background:var(--mic); transition:width 0.4s ease, background 0.3s; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="loc">
+      <span class="material-symbols-rounded">location_on</span>
+      <div><div class="loc-main">Bhopal, MP</div><div class="loc-sub">Nearby Kirana • 15–30 mins</div></div>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <button class="lang-btn" id="auth-btn" onclick="openAuth()">Login</button>
+      <button class="lang-btn" id="lang-btn" onclick="toggleLang()">हिन्दी</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section id="view-search" class="view active">
+      <div class="search-bar">
+        <span class="material-symbols-rounded">search</span>
+        <input id="q-input" class="search-input" placeholder="Search oil, atta, milk, shop..." value="2L Fortune oil" onkeydown="if(event.key==='Enter') runSearch(this.value)" />
+      </div>
+      <div class="cat-grid">
+        <button class="cat-tile active" onclick="pickCat('2L Fortune oil', this)"><div class="cat-icon"><span class="material-symbols-rounded">water_drop</span></div><span>Oil</span></button>
+        <button class="cat-tile" onclick="pickCat('Aashirvaad Atta 5kg', this)"><div class="cat-icon"><span class="material-symbols-rounded">bakery_dining</span></div><span>Atta</span></button>
+        <button class="cat-tile" onclick="pickCat('1L Fortune oil + delivery', this)"><div class="cat-icon"><span class="material-symbols-rounded">local_shipping</span></div><span>Delivery</span></button>
+        <button class="cat-tile" onclick="pickCat('Return policy', this)"><div class="cat-icon"><span class="material-symbols-rounded">verified_user</span></div><span>Policies</span></button>
+      </div>
+      <div id="results" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </section>
+
+    <section id="view-cart" class="view">
+      <div class="sec-label"><span>Your Basket</span><span>Live Verified</span></div>
+      <div id="cart-items" style="display:flex; flex-direction:column; gap:10px;"><div class="card" style="text-align:center; padding:28px; color:var(--muted); font-size:0.85rem;">Your basket is empty</div></div>
+      <div id="checkout-card" class="card" style="display:none;">
+        <div class="row"><span class="sub">Total Payable</span><span id="cart-total" class="price">₹0</span></div>
+        <button class="btn btn-primary" onclick="placeOrder()"><span class="material-symbols-rounded">check_circle</span> Place Order</button>
+      </div>
+    </section>
+
+    <section id="view-orders" class="view">
+      <div class="sec-label"><span>My Orders</span></div>
+      <div id="orders-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </section>
+
+    <section id="view-ops" class="view">
+      <div class="seg">
+        <button class="seg-btn active" onclick="switchOps('ops-review', this)">Review</button>
+        <button class="seg-btn" onclick="switchOps('ops-hybrid', this)">Search</button>
+        <button class="seg-btn" onclick="switchOps('ops-eval', this)">Eval</button>
+      </div>
+      <div id="ops-review" class="ops-sub active">
+        <div class="card"><div class="row"><span class="title">Catalog Sync</span><button class="btn btn-add" onclick="simulateIngest()">Sync</button></div><div id="ingest-msg" class="pill ok" style="display:none;"></div></div>
+        <div class="sec-label"><span>Review Queue</span><span id="q-count">0 pending</span></div>
+        <div id="review-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+      <div id="ops-hybrid" class="ops-sub">
+        <div class="card"><div class="title">Hybrid RRF (BGE-M3 1024d)</div><div id="hybrid-debug" class="sub">Run a search to inspect RRF rankings and brand/variant locks.</div><div class="pill ok">Brand & Variant Lock Active</div></div>
+      </div>
+      <div id="ops-eval" class="ops-sub"><div class="metrics" id="eval-metrics"></div></div>
+    </section>
+  </main>
+
+  <div id="voice-sheet" class="backdrop" onclick="if(event.target===this) closeVoice()">
+    <div class="sheet">
+      <div class="handle"></div>
+      <div class="voice-stage"><div class="mic-orb"><span class="material-symbols-rounded">mic</span></div><div id="voice-text" class="title">"Listening..."</div></div>
+      <div class="cmd-grid">
+        <button class="cmd-btn" onclick="runVoiceCmd('Mujhe do litre Fortune ka tel chahiye', 'search')">"2L Fortune tel"</button>
+        <button class="cmd-btn" onclick="runVoiceCmd('Aashirvaad Atta 5kg', 'search')">"5kg Atta"</button>
+        <button class="cmd-btn" onclick="runVoiceCmd('Add 2L Fortune to cart', 'add')">"Add to cart"</button>
+        <button class="cmd-btn" onclick="runVoiceCmd('Return policy', 'search')">"Return policy"</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="auth-sheet" class="backdrop" onclick="if(event.target===this) closeAuth()">
+    <div class="sheet">
+      <div class="handle"></div>
+      <div class="row"><span class="title" id="auth-title">Sign In to KiranaIQ</span><button class="lang-btn" onclick="closeAuth()">Close</button></div>
+      <div id="auth-logged-in" style="display:none; flex-direction:column; gap:10px;">
+        <div class="card">
+          <div class="title" id="auth-user-name">Signed In</div>
+          <div class="sub" id="auth-user-email"></div>
+          <div class="pill ok" style="margin-top:4px;"><span class="material-symbols-rounded">verified</span>Supabase Auth Active</div>
+        </div>
+        <button class="btn btn-outline" onclick="logoutUser()">Sign Out</button>
+      </div>
+      <div id="auth-forms" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="seg" style="grid-template-columns:1fr 1fr;">
+          <button class="seg-btn active" id="tab-login" onclick="setAuthMode('login')">Login</button>
+          <button class="seg-btn" id="tab-register" onclick="setAuthMode('register')">Register</button>
+        </div>
+        <input id="auth-name" class="search-bar" style="display:none; width:100%; font-size:0.86rem;" placeholder="Full Name (e.g. Aarav Sharma)" />
+        <input id="auth-phone" class="search-bar" style="display:none; width:100%; font-size:0.86rem;" placeholder="Phone Number (e.g. +919876543210)" />
+        <input id="auth-email" class="search-bar" style="width:100%; font-size:0.86rem;" type="email" placeholder="Email address" />
+        <input id="auth-password" class="search-bar" style="width:100%; font-size:0.86rem;" type="password" placeholder="Password (min 6 characters)" />
+        <div id="auth-msg" class="sub" style="color:var(--amber); display:none;"></div>
+        <button class="btn btn-primary" id="auth-submit-btn" onclick="submitAuth()">Sign In</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="call-sheet" class="backdrop" onclick="if(event.target===this) closeCall()">
+    <div class="sheet">
+      <div class="handle"></div>
+      <div class="row"><span class="title">Calling Shopkeeper</span><button class="lang-btn" onclick="closeCall()">Close</button></div>
+      <div id="call-msg" class="sub">Dialing shopkeeper...</div>
+      <div class="bar-track"><div id="call-bar" class="bar-fill"></div></div>
+      <div id="call-done" class="pill ok" style="display:none;"></div>
+      <button id="call-btn" class="btn btn-primary" style="display:none;" onclick="confirmCallItem()">Add to Basket</button>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="switchView('view-search', this)"><span class="material-symbols-rounded">storefront</span><span>Shop</span></button>
+    <button class="nav-btn" onclick="switchView('view-cart', this)"><span class="material-symbols-rounded">shopping_basket</span><span>Basket</span><span id="cart-dot" class="badge-dot">0</span></button>
+    <div class="mic-slot"><button class="mic-fab" onclick="openVoice()" aria-label="Speak"><span class="material-symbols-rounded">mic</span></button><span class="mic-label" id="mic-label">Speak</span></div>
+    <button class="nav-btn" onclick="switchView('view-orders', this); loadOrders();"><span class="material-symbols-rounded">receipt_long</span><span>Orders</span></button>
+    <button class="nav-btn" onclick="switchView('view-ops', this); loadOps();"><span class="material-symbols-rounded">tune</span><span>Ops</span></button>
+  </nav>
+</div>
+
+<script>
+  const state = { hindi: false, cart: [], callTarget: null, lastSearchProducts: [], authMode: 'login', user: null, token: localStorage.getItem('kiranaiq_token') || null };
+  function openAuth() { renderAuthSheet(); document.getElementById('auth-sheet').classList.add('open'); }
+  function closeAuth() { document.getElementById('auth-sheet').classList.remove('open'); }
+  function setAuthMode(mode) {
+    state.authMode = mode;
+    document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+    document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+    document.getElementById('auth-name').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('auth-phone').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Sign In' : 'Create Account';
+    document.getElementById('auth-title').textContent = mode === 'login' ? 'Sign In to KiranaIQ' : 'Register on KiranaIQ';
+    document.getElementById('auth-msg').style.display = 'none';
+  }
+  function renderAuthSheet() {
+    const loggedIn = Boolean(state.user && state.token);
+    document.getElementById('auth-logged-in').style.display = loggedIn ? 'flex' : 'none';
+    document.getElementById('auth-forms').style.display = loggedIn ? 'none' : 'flex';
+    document.getElementById('auth-btn').textContent = loggedIn ? (state.user.fullName || 'Account').split(' ')[0] : 'Login';
+    if (loggedIn) {
+      document.getElementById('auth-user-name').textContent = state.user.fullName || 'KiranaIQ User';
+      document.getElementById('auth-user-email').textContent = state.user.email;
+    }
+  }
+  async function submitAuth() {
+    const msg = document.getElementById('auth-msg');
+    msg.style.display = 'none';
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const fullName = document.getElementById('auth-name').value.trim();
+    const phoneNumber = document.getElementById('auth-phone').value.trim();
+    const url = state.authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, fullName, phoneNumber }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.textContent = data.error || 'Authentication failed'; msg.style.display = 'block'; return; }
+    if (data.requiresEmailConfirmation) { msg.style.color = 'var(--green)'; msg.textContent = 'Account created! Check your email to confirm, then sign in.'; msg.style.display = 'block'; return; }
+    state.token = data.session?.accessToken || null;
+    state.user = data.user || null;
+    if (state.token) localStorage.setItem('kiranaiq_token', state.token);
+    renderAuthSheet();
+    closeAuth();
+  }
+  async function logoutUser() {
+    if (state.token) await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${state.token}` } });
+    state.token = null; state.user = null; localStorage.removeItem('kiranaiq_token'); renderAuthSheet();
+  }
+  async function restoreSession() {
+    if (!state.token) return;
+    const res = await fetch('/api/auth/me', { headers: { Authorization: `Bearer ${state.token}` } });
+    if (res.ok) { const data = await res.json(); state.user = data.user; } else { state.token = null; localStorage.removeItem('kiranaiq_token'); }
+    renderAuthSheet();
+  }
+  function switchView(id, btn) { document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active')); if (btn) btn.classList.add('active'); }
+  function switchOps(id, btn) { document.querySelectorAll('.ops-sub').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  function toggleLang() { state.hindi = !state.hindi; document.getElementById('lang-btn').textContent = state.hindi ? 'English' : 'हिन्दी'; document.getElementById('q-input').placeholder = state.hindi ? 'तेल, आटा, दूध या दुकान खोजें...' : 'Search oil, atta, milk, shop...'; document.getElementById('mic-label').textContent = state.hindi ? 'बोलें' : 'Speak'; }
+  function pickCat(q, btn) { document.querySelectorAll('.cat-tile').forEach(t => t.classList.remove('active')); if (btn) btn.classList.add('active'); document.getElementById('q-input').value = q; runSearch(q); }
+  function openVoice() { document.getElementById('voice-text').textContent = state.hindi ? '"बोलिए, मैं सुन रहा हूँ..."' : '"Listening..."'; document.getElementById('voice-sheet').classList.add('open'); }
+  function closeVoice() { document.getElementById('voice-sheet').classList.remove('open'); }
+
+  async function runVoiceCmd(phrase, action) {
+    document.getElementById('voice-text').textContent = `"${phrase}"`;
+    setTimeout(async () => {
+      closeVoice();
+      if (action === 'add') {
+        const top = state.lastSearchProducts.find(p => p.verificationStatus === 'verified' || p.verificationStatus === 'call_verified');
+        if (top) addToCart(top.variantId, top.shopId, `${top.variantName} (${top.packageSize}${top.unit})`, top.shopName, top.price || 265, 'Verified');
+        switchView('view-cart', document.querySelectorAll('.nav-btn')[1]);
+      } else {
+        document.getElementById('q-input').value = phrase;
+        switchView('view-search', document.querySelectorAll('.nav-btn')[0]);
+        await runSearch(phrase);
+      }
+    }, 450);
+  }
+
+  async function runSearch(query) {
+    const out = document.getElementById('results');
+    const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+    const data = await res.json();
+    const products = data.products || [];
+    const knowledge = data.knowledge || [];
+    state.lastSearchProducts = products;
+    if (products.length) document.getElementById('hybrid-debug').innerHTML = products.slice(0, 3).map((p, idx) => `#${idx + 1} ${p.variantName} (${p.packageSize}${p.unit}) @ ${p.shopName} — RRF ${p.rrfScore}`).join('<br>');
+    if (!products.length && !knowledge.length) { out.innerHTML = `<div class="card"><div class="title">No verified match found</div><div class="sub">${data.answer || 'Try specifying brand and pack size.'}</div></div>`; return; }
+
+    let html = '';
+    if (products.length) {
+      const top = products[0];
+      html += `<div class="sec-label"><span>${top.variantName} (${top.packageSize}${top.unit})</span><span>${products.length} matches</span></div>`;
+      html += products.map(p => {
+        const isVerified = p.verificationStatus === 'verified' || p.verificationStatus === 'call_verified';
+        const statusLabel = p.verificationStatus === 'call_verified' ? 'Call Verified' : isVerified ? 'In Stock' : 'Unverified';
+        const label = `${p.variantName} (${p.packageSize}${p.unit})`;
+        return `<div class="card"><div class="row"><div class="shop-meta"><div class="shop-avatar" style="${isVerified ? '' : 'background:var(--amber-soft); color:var(--amber);'}"><span class="material-symbols-rounded">${isVerified ? 'store' : 'storefront'}</span></div><div><div class="title">${p.shopName}</div><div class="sub">${p.distanceKm} km • ${p.deliveryAvailable ? `${p.estimatedDeliveryMins}m delivery` : 'Pickup only'}</div></div></div><div class="price">₹${p.price ?? '--'}</div></div><div class="row"><span class="pill ${isVerified ? 'ok' : 'warn'}"><span class="material-symbols-rounded">${isVerified ? 'verified' : 'schedule'}</span>${statusLabel}</span>${p.deliveryAvailable ? `<span class="delivery-tag"><span class="material-symbols-rounded">local_shipping</span>Free > ₹${p.freeDeliveryMinOrder}</span>` : ''}${isVerified ? `<button class="btn btn-add" onclick="addToCart('${p.variantId}','${p.shopId}','${label.replace(/'/g, "\\'")}','${p.shopName.replace(/'/g, "\\'")}',${p.price || 0},'${statusLabel}')">ADD</button>` : ''}</div>${!isVerified ? `<button class="btn btn-call" onclick="openCall('${p.variantId}','${p.productId}','${p.shopId}','${label.replace(/'/g, "\\'")}','${p.shopName.replace(/'/g, "\\'")}')"><span class="material-symbols-rounded">call</span> Verify Live Stock</button>` : ''}</div>`;
+      }).join('');
+    }
+    if (knowledge.length) {
+      html += `<div class="sec-label"><span>Verified Shop Knowledge</span><span>${knowledge.length} docs</span></div>`;
+      html += knowledge.map(k => `<div class="card"><div class="row"><span class="title">${k.title}</span><span class="pill ok"><span class="material-symbols-rounded">verified</span>${k.verificationStatus}</span></div><div class="sub">${k.content}</div></div>`).join('');
+    }
+    out.innerHTML = html;
+  }
+
+  async function openCall(variantId, productId, shopId, itemLabel, shopName) {
+    state.callTarget = { variantId, productId, shopId, itemLabel, shopName, price: 262 };
+    const sheet = document.getElementById('call-sheet'), bar = document.getElementById('call-bar'), msg = document.getElementById('call-msg'), done = document.getElementById('call-done'), btn = document.getElementById('call-btn');
+    sheet.classList.add('open'); bar.style.width = '25%'; bar.style.background = 'var(--mic)'; msg.textContent = `Calling ${shopName}...`; done.style.display = 'none'; btn.style.display = 'none';
+    setTimeout(() => { bar.style.width = '65%'; msg.textContent = 'Confirming stock & price via Exotel...'; }, 600);
+    const res = await fetch('/api/call/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopId, productId, variantId }) });
+    const data = await res.json(); state.callTarget.price = data.updatedPrice || 262;
+    setTimeout(() => { bar.style.width = '100%'; bar.style.background = 'var(--green)'; msg.textContent = 'Live stock confirmed'; done.innerHTML = `<span class="material-symbols-rounded">verified</span> In Stock (${data.updatedStock}) • ₹${state.callTarget.price} • Call Verified`; done.style.display = 'inline-flex'; btn.textContent = `Add to Basket • ₹${state.callTarget.price}`; btn.style.display = 'flex'; runSearch(document.getElementById('q-input').value); }, 1200);
+  }
+  function closeCall() { document.getElementById('call-sheet').classList.remove('open'); }
+  function confirmCallItem() { if (!state.callTarget) return; const t = state.callTarget; addToCart(t.variantId, t.shopId, t.itemLabel, t.shopName, t.price, 'Call Verified'); closeCall(); }
+  function addToCart(variantId, shopId, name, shop, price, status) { state.cart.push({ variantId, shopId, name, shop, price, status }); renderCart(); const dot = document.getElementById('cart-dot'); dot.textContent = state.cart.length; dot.classList.add('show'); }
+  function renderCart() {
+    const list = document.getElementById('cart-items'), box = document.getElementById('checkout-card');
+    if (!state.cart.length) { list.innerHTML = `<div class="card" style="text-align:center; padding:28px; color:var(--muted); font-size:0.85rem;">Your basket is empty</div>`; box.style.display = 'none'; return; }
+    let total = 0;
+    list.innerHTML = state.cart.map(c => { total += c.price; return `<div class="card"><div class="row"><span class="title">${c.name}</span><span class="title">₹${c.price}</span></div><div class="row"><span class="sub">${c.shop}</span><span class="pill ok">${c.status}</span></div></div>`; }).join('');
+    document.getElementById('cart-total').textContent = '₹' + total; box.style.display = 'flex';
+  }
+  async function placeOrder() {
+    if (!state.cart.length) return;
+    const headers = { 'Content-Type': 'application/json' };
+    if (state.token) headers.Authorization = `Bearer ${state.token}`;
+    const res = await fetch('/api/orders', { method: 'POST', headers, body: JSON.stringify({ items: state.cart.map(c => ({ shopId: c.shopId, variantId: c.variantId, quantity: 1 })) }) });
+    if (!res.ok) { const err = await res.json(); alert(err.error || 'Order validation failed'); return; }
+    state.cart = []; renderCart(); document.getElementById('cart-dot').classList.remove('show'); await loadOrders(); switchView('view-orders', document.querySelectorAll('.nav-btn')[2]);
+  }
+  async function loadOrders() {
+    const res = await fetch('/api/orders'); const data = await res.json();
+    document.getElementById('orders-list').innerHTML = (data.orders || []).map(o => `<div class="card"><div class="row"><span class="title">#${o.orderCode}</span><span class="pill ok"><span class="material-symbols-rounded">check_circle</span>${o.status} • ₹${o.totalAmount}</span></div><div class="sub">${o.shopName} • ${o.items.map(i => i.label).join(', ')}</div></div>`).join('');
+  }
+  async function simulateIngest() {
+    const res = await fetch('/api/ops/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const data = await res.json(); const el = document.getElementById('ingest-msg'); el.style.display = 'inline-flex'; el.innerHTML = `<span class="material-symbols-rounded">check_circle</span> ${data.syncedCount} synced • ${data.queuedForReviewCount} queued`; await loadOps();
+  }
+  async function loadOps() {
+    const [revRes, evalRes] = await Promise.all([fetch('/api/ops/review'), fetch('/api/ops/eval')]);
+    const rev = await revRes.json(), ev = await evalRes.json();
+    document.getElementById('q-count').textContent = `${rev.pendingCount} pending`;
+    document.getElementById('review-list').innerHTML = (rev.items || []).map(item => `<div class="card"><div class="row"><span class="title">"${item.rawName}"</span><span class="pill ${item.status === 'pending' ? 'warn' : 'ok'}">${item.status === 'pending' ? item.confidence : item.status}</span></div><div class="sub">→ ${item.suggestedLabel}</div>${item.status === 'pending' ? `<div class="row"><button class="btn btn-add" style="flex:1;" onclick="resolveItem('${item.id}', 'approved')">Approve</button><button class="btn btn-outline" style="flex:1;" onclick="resolveItem('${item.id}', 'rejected')">Reject</button></div>` : ''}</div>`).join('');
+    document.getElementById('eval-metrics').innerHTML = `<div class="metric"><div class="sub">Recall@5</div><div class="metric-val">${(ev.recallAt5 * 100).toFixed(1)}%</div></div><div class="metric"><div class="sub">Precision@5</div><div class="metric-val">${(ev.precisionAt5 * 100).toFixed(1)}%</div></div><div class="metric"><div class="sub">Wrong Brand</div><div class="metric-val">${(ev.wrongBrandRate * 100).toFixed(1)}%</div></div><div class="metric"><div class="sub">Grounded</div><div class="metric-val">${(ev.groundedRate * 100).toFixed(1)}%</div></div>`;
+  }
+  async function resolveItem(id, decision) { await fetch(`/api/ops/review/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }) }); await loadOps(); }
+
+  restoreSession(); runSearch('2L Fortune oil'); loadOrders(); loadOps();
+</script>
+</body>
+</html>

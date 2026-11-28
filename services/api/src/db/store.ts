@@ -1,0 +1,180 @@
+import type {
+  Brand,
+  CallVerificationResult,
+  Category,
+  DataSource,
+  HumanReviewItem,
+  IngestionJob,
+  KnowledgeChunk,
+  KnowledgeDocument,
+  OrderRecord,
+  Product,
+  ProductAlias,
+  ProductPrice,
+  ProductVariant,
+  Shop,
+  ShopInventory,
+  UnitType,
+} from '../types/domain.ts';
+import {
+  EMBEDDING_MODEL_NAME,
+  EMBEDDING_MODEL_VERSION,
+  EmbeddingGenerationService,
+} from '../modules/data-ingestion/embedding-generation.service.ts';
+
+export class CommerceStore {
+  readonly shops: Shop[] = [];
+  readonly brands: Brand[] = [];
+  readonly categories: Category[] = [];
+  readonly products: Product[] = [];
+  readonly variants: ProductVariant[] = [];
+  readonly aliases: ProductAlias[] = [];
+  readonly inventory: ShopInventory[] = [];
+  readonly prices: ProductPrice[] = [];
+  readonly knowledgeDocuments: KnowledgeDocument[] = [];
+  readonly knowledgeChunks: KnowledgeChunk[] = [];
+  readonly dataSources: DataSource[] = [];
+  readonly ingestionJobs: IngestionJob[] = [];
+  readonly reviewQueue: HumanReviewItem[] = [];
+  readonly callVerifications: CallVerificationResult[] = [];
+  readonly orders: OrderRecord[] = [];
+
+  private readonly embedder: EmbeddingGenerationService;
+
+  constructor(embedder = new EmbeddingGenerationService()) {
+    this.embedder = embedder;
+    this.seed();
+  }
+
+  private seed() {
+    const now = new Date().toISOString();
+
+    this.dataSources.push(
+      { id: 'src-pos-gupta', sourceType: 'pos_sync', sourceName: 'Gupta Kirana POS Sync', ownerId: 'ret-gupta', trustLevel: 'high', lastSyncedAt: now, createdAt: now },
+      { id: 'src-csv-sharma', sourceType: 'csv', sourceName: 'Sharma Supermart Catalog CSV', ownerId: 'ret-sharma', trustLevel: 'medium', lastSyncedAt: '2026-11-20T10:00:00.000Z', createdAt: '2026-11-20T10:00:00.000Z' },
+      { id: 'src-manual-patel', sourceType: 'manual', sourceName: 'Patel Provision Catalog', ownerId: 'ret-patel', trustLevel: 'high', lastSyncedAt: now, createdAt: now }
+    );
+
+    this.shops.push(
+      { id: 'shop-gupta', retailerId: 'ret-gupta', name: 'Gupta Kirana', city: 'Bhopal', locality: 'Arera Colony', address: 'E-4/12, Arera Colony, Bhopal, MP', lat: 23.2156, lng: 77.4305, distanceKm: 0.4, isActive: true, deliveryAvailable: true, pickupAvailable: true, freeDeliveryMinOrder: 200, estimatedDeliveryMins: 15, openingHours: '07:00-22:00' },
+      { id: 'shop-sharma', retailerId: 'ret-sharma', name: 'Sharma Supermart', city: 'Bhopal', locality: 'MP Nagar', address: 'Zone 2, MP Nagar, Bhopal, MP', lat: 23.2313, lng: 77.4326, distanceKm: 0.8, isActive: true, deliveryAvailable: true, pickupAvailable: true, freeDeliveryMinOrder: 300, estimatedDeliveryMins: 30, openingHours: '08:00-22:30' },
+      { id: 'shop-patel', retailerId: 'ret-patel', name: 'Patel Provision Store', city: 'Bhopal', locality: 'Kolar Road', address: '14, Kolar Road, Bhopal, MP', lat: 23.1924, lng: 77.4192, distanceKm: 1.5, isActive: true, deliveryAvailable: false, pickupAvailable: true, freeDeliveryMinOrder: 0, estimatedDeliveryMins: 0, openingHours: '07:30-21:30' }
+    );
+
+    this.brands.push(
+      { id: 'brand-fortune', name: 'Fortune', normalizedName: 'fortune', aliases: ['fortun', 'फॉर्च्यून'] },
+      { id: 'brand-aashirvaad', name: 'Aashirvaad', normalizedName: 'aashirvaad', aliases: ['ashirwad', 'आशीर्वाद'] },
+      { id: 'brand-amul', name: 'Amul', normalizedName: 'amul', aliases: ['अमूल'] },
+      { id: 'brand-tata', name: 'Tata', normalizedName: 'tata', aliases: ['टाटा'] },
+      { id: 'brand-indiagate', name: 'India Gate', normalizedName: 'india gate', aliases: ['indiagate', 'इंडिया गेट'] },
+      { id: 'brand-mdh', name: 'MDH', normalizedName: 'mdh', aliases: ['एमडीएच'] },
+      { id: 'brand-maggi', name: 'Maggi', normalizedName: 'maggi', aliases: ['मैगी'] },
+      { id: 'brand-surf', name: 'Surf Excel', normalizedName: 'surf excel', aliases: ['surf', 'सर्फ एक्सेल'] }
+    );
+
+    this.categories.push(
+      { id: 'cat-oil', name: 'Edible Oil', normalizedName: 'edible oil' },
+      { id: 'cat-atta', name: 'Atta & Flour', normalizedName: 'atta flour' },
+      { id: 'cat-dairy', name: 'Dairy', normalizedName: 'dairy' },
+      { id: 'cat-rice', name: 'Rice & Pulses', normalizedName: 'rice pulses' },
+      { id: 'cat-staples', name: 'Tea, Sugar & Salt', normalizedName: 'tea sugar salt' },
+      { id: 'cat-spices', name: 'Spices', normalizedName: 'spices' },
+      { id: 'cat-snacks', name: 'Snacks & Noodles', normalizedName: 'snacks noodles' },
+      { id: 'cat-home', name: 'Home Care', normalizedName: 'home care' }
+    );
+
+    const addProduct = (id: string, canonicalName: string, categoryId: string, description: string, aliases: Array<{ alias: string; language: ProductAlias['language']; brandId?: string }>) => {
+      this.products.push({ id, canonicalName, normalizedName: canonicalName.toLowerCase(), categoryId, description, isVerified: true, verificationMethod: 'catalog_audit', sourceId: 'src-pos-gupta', updatedAt: now });
+      aliases.forEach((a, i) => {
+        this.aliases.push({ id: `${id}-al-${i}`, productId: id, brandId: a.brandId, alias: a.alias, language: a.language, region: 'MP', normalizedAlias: a.alias.toLowerCase(), source: 'curated_seed', confidence: 0.98, embedding: this.embedder.encodeLocal(`${canonicalName} ${a.alias}`), createdAt: now });
+      });
+    };
+
+    addProduct('prod-oil', 'Cooking Oil', 'cat-oil', 'Refined sunflower and mustard edible cooking oil for daily kitchen use', [
+      { alias: 'Tel', language: 'hinglish' }, { alias: 'Khane ka tel', language: 'hinglish' }, { alias: 'Edible oil', language: 'en' }, { alias: 'तेल', language: 'hi' }, { alias: 'खाने का तेल', language: 'hi' }, { alias: 'Fortune oil', language: 'en', brandId: 'brand-fortune' }, { alias: 'Sarson ka tel', language: 'hinglish' },
+    ]);
+    addProduct('prod-atta', 'Whole Wheat Atta', 'cat-atta', 'Chakki fresh whole wheat flour for rotis and chapatis', [
+      { alias: 'Atta', language: 'hinglish' }, { alias: 'Gehu ka atta', language: 'hinglish' }, { alias: 'आटा', language: 'hi' }, { alias: 'गेहूं का आटा', language: 'hi' }, { alias: 'Wheat flour', language: 'en' },
+    ]);
+    addProduct('prod-milk', 'Fresh Milk', 'cat-dairy', 'Pasteurized toned and full cream dairy milk', [
+      { alias: 'Doodh', language: 'hinglish' }, { alias: 'दूध', language: 'hi' }, { alias: 'Milk', language: 'en' }, { alias: 'Toned milk', language: 'en' },
+    ]);
+    addProduct('prod-rice', 'Basmati Rice', 'cat-rice', 'Aged aromatic long-grain basmati rice', [
+      { alias: 'Chawal', language: 'hinglish' }, { alias: 'चावल', language: 'hi' }, { alias: 'Basmati chawal', language: 'hinglish' }, { alias: 'Rice', language: 'en' },
+    ]);
+    addProduct('prod-dal', 'Toor Dal', 'cat-rice', 'Unpolished arhar / toor dal lentils', [
+      { alias: 'Toor dal', language: 'hinglish' }, { alias: 'Arhar dal', language: 'hinglish' }, { alias: 'अरहर दाल', language: 'hi' }, { alias: 'तूर दाल', language: 'hi' },
+    ]);
+    addProduct('prod-sugar', 'Refined Sugar', 'cat-staples', 'Sulphur-free crystal white sugar', [
+      { alias: 'Cheeni', language: 'hinglish' }, { alias: 'Shakkar', language: 'hinglish' }, { alias: 'चीनी', language: 'hi' }, { alias: 'शक्कर', language: 'hi' },
+    ]);
+    addProduct('prod-salt', 'Iodized Salt', 'cat-staples', 'Vacuum evaporated iodized cooking salt', [
+      { alias: 'Namak', language: 'hinglish' }, { alias: 'नमक', language: 'hi' }, { alias: 'Tata Namak', language: 'hinglish', brandId: 'brand-tata' },
+    ]);
+    addProduct('prod-tea', 'Black Tea', 'cat-staples', 'Assam CTC tea leaves for chai', [
+      { alias: 'Chai patti', language: 'hinglish' }, { alias: 'चाय पत्ती', language: 'hi' }, { alias: 'Tea', language: 'en' },
+    ]);
+    addProduct('prod-haldi', 'Turmeric Powder', 'cat-spices', 'Pure ground haldi / turmeric spice powder', [
+      { alias: 'Haldi', language: 'hinglish' }, { alias: 'हल्दी', language: 'hi' }, { alias: 'Haldi powder', language: 'hinglish' },
+    ]);
+    addProduct('prod-noodles', 'Instant Noodles', 'cat-snacks', '2-minute masala instant noodles', [
+      { alias: 'Maggi', language: 'hinglish', brandId: 'brand-maggi' }, { alias: 'मैगी', language: 'hi', brandId: 'brand-maggi' }, { alias: 'Noodles', language: 'en' },
+    ]);
+    addProduct('prod-detergent', 'Washing Detergent', 'cat-home', 'Quick wash detergent powder for clothes', [
+      { alias: 'Kapde dhone ka powder', language: 'hinglish' }, { alias: 'Surf', language: 'hinglish', brandId: 'brand-surf' }, { alias: 'सर्फ', language: 'hi', brandId: 'brand-surf' }, { alias: 'Detergent', language: 'en' },
+    ]);
+
+    const addVariant = (id: string, productId: string, brandId: string, variantName: string, packageSize: number, unit: UnitType, barcode: string, shopsConfig: Array<{ shopId: string; price: number; inStock: boolean; qty: number | null; status: ShopInventory['verificationStatus']; updatedAt?: string }>) => {
+      const brand = this.brands.find((b) => b.id === brandId)?.name ?? '';
+      const product = this.products.find((p) => p.id === productId)?.canonicalName ?? '';
+      this.variants.push({ id, productId, brandId, variantName, packageSize, unit, barcode, attributes: { pack: `${packageSize}${unit}` }, embedding: this.embedder.encodeLocal(`${brand} ${variantName} ${product} ${packageSize}${unit}`), embeddingModel: EMBEDDING_MODEL_NAME, embeddingVersion: EMBEDDING_MODEL_VERSION, isVerified: true });
+      for (const sc of shopsConfig) {
+        const ts = sc.updatedAt ?? now;
+        this.inventory.push({ id: `inv-${sc.shopId}-${id}`, shopId: sc.shopId, variantId: id, inStock: sc.inStock, stockQuantity: sc.qty, sourceId: sc.shopId === 'shop-sharma' ? 'src-csv-sharma' : 'src-pos-gupta', verificationStatus: sc.status, verificationMethod: sc.status === 'verified' ? 'pos_sync' : 'csv_import', confidence: sc.status === 'verified' ? 0.98 : 0.6, lastVerifiedAt: sc.status === 'verified' ? ts : null, updatedAt: ts });
+        this.prices.push({ id: `prc-${sc.shopId}-${id}`, shopId: sc.shopId, variantId: id, price: sc.price, mrp: sc.price + 10, currency: 'INR', sourceId: sc.shopId === 'shop-sharma' ? 'src-csv-sharma' : 'src-pos-gupta', verificationStatus: sc.status, verificationMethod: sc.status === 'verified' ? 'pos_sync' : 'csv_import', confidence: sc.status === 'verified' ? 0.98 : 0.6, updatedAt: ts });
+      }
+    };
+
+    addVariant('var-fortune-2l', 'prod-oil', 'brand-fortune', 'Fortune Sunlite Oil', 2, 'l', '8901234001', [
+      { shopId: 'shop-gupta', price: 265, inStock: true, qty: 12, status: 'verified' },
+      { shopId: 'shop-sharma', price: 260, inStock: true, qty: null, status: 'unverified', updatedAt: '2026-11-20T10:00:00.000Z' },
+    ]);
+    addVariant('var-fortune-kachi-2l', 'prod-oil', 'brand-fortune', 'Fortune Kachi Ghani Mustard Oil', 2, 'l', '8901234002', [{ shopId: 'shop-gupta', price: 295, inStock: true, qty: 6, status: 'verified' }]);
+    addVariant('var-fortune-1l', 'prod-oil', 'brand-fortune', 'Fortune Sunlite Oil', 1, 'l', '8901234003', [{ shopId: 'shop-gupta', price: 135, inStock: true, qty: 20, status: 'verified' }, { shopId: 'shop-patel', price: 132, inStock: true, qty: 8, status: 'verified' }]);
+    addVariant('var-aashirvaad-5kg', 'prod-atta', 'brand-aashirvaad', 'Aashirvaad Shudh Chakki Atta', 5, 'kg', '8901234004', [{ shopId: 'shop-gupta', price: 245, inStock: true, qty: 15, status: 'verified' }, { shopId: 'shop-sharma', price: 248, inStock: true, qty: 10, status: 'verified' }]);
+    addVariant('var-aashirvaad-10kg', 'prod-atta', 'brand-aashirvaad', 'Aashirvaad Shudh Chakki Atta', 10, 'kg', '8901234005', [{ shopId: 'shop-patel', price: 470, inStock: true, qty: 5, status: 'verified' }]);
+    addVariant('var-amul-taaza-1l', 'prod-milk', 'brand-amul', 'Amul Taaza Toned Milk', 1, 'l', '8901234006', [{ shopId: 'shop-gupta', price: 54, inStock: true, qty: 30, status: 'verified' }]);
+    addVariant('var-amul-gold-500ml', 'prod-milk', 'brand-amul', 'Amul Gold Full Cream Milk', 500, 'ml', '8901234007', [{ shopId: 'shop-gupta', price: 33, inStock: true, qty: 24, status: 'verified' }, { shopId: 'shop-sharma', price: 33, inStock: true, qty: 18, status: 'verified' }]);
+    addVariant('var-indiagate-5kg', 'prod-rice', 'brand-indiagate', 'India Gate Classic Basmati Rice', 5, 'kg', '8901234008', [{ shopId: 'shop-gupta', price: 560, inStock: true, qty: 7, status: 'verified' }]);
+    addVariant('var-tata-toor-1kg', 'prod-dal', 'brand-tata', 'Tata Sampann Toor Dal', 1, 'kg', '8901234009', [{ shopId: 'shop-gupta', price: 175, inStock: true, qty: 14, status: 'verified' }, { shopId: 'shop-patel', price: 170, inStock: true, qty: 9, status: 'verified' }]);
+    addVariant('var-sugar-1kg', 'prod-sugar', 'brand-tata', 'Crystal Refined Sugar', 1, 'kg', '8901234010', [{ shopId: 'shop-gupta', price: 46, inStock: true, qty: 40, status: 'verified' }]);
+    addVariant('var-tata-salt-1kg', 'prod-salt', 'brand-tata', 'Tata Salt Iodized', 1, 'kg', '8901234011', [{ shopId: 'shop-gupta', price: 28, inStock: true, qty: 50, status: 'verified' }, { shopId: 'shop-sharma', price: 28, inStock: true, qty: 30, status: 'verified' }]);
+    addVariant('var-tata-tea-500g', 'prod-tea', 'brand-tata', 'Tata Tea Gold', 500, 'g', '8901234012', [{ shopId: 'shop-gupta', price: 270, inStock: true, qty: 11, status: 'verified' }]);
+    addVariant('var-mdh-haldi-200g', 'prod-haldi', 'brand-mdh', 'MDH Haldi Powder', 200, 'g', '8901234013', [{ shopId: 'shop-gupta', price: 68, inStock: true, qty: 18, status: 'verified' }]);
+    addVariant('var-maggi-280g', 'prod-noodles', 'brand-maggi', 'Maggi 2-Minute Masala Noodles 4-Pack', 280, 'g', '8901234014', [{ shopId: 'shop-gupta', price: 56, inStock: true, qty: 25, status: 'verified' }, { shopId: 'shop-sharma', price: 55, inStock: true, qty: 20, status: 'verified' }]);
+    addVariant('var-surf-1kg', 'prod-detergent', 'brand-surf', 'Surf Excel Easy Wash', 1, 'kg', '8901234015', [{ shopId: 'shop-gupta', price: 138, inStock: true, qty: 16, status: 'verified' }]);
+
+    const addKnowledgeDoc = (id: string, shopId: string | null, documentType: KnowledgeDocument['documentType'], title: string, content: string) => {
+      this.knowledgeDocuments.push({ id, shopId, documentType, title, sourceType: 'shop_onboarding', sourceReference: `doc://${id}`, content, language: 'en', version: 1, verificationStatus: 'verified', createdAt: now, updatedAt: now });
+      this.knowledgeChunks.push({ id: `chk-${id}-0`, documentId: id, shopId, content, chunkIndex: 0, metadata: { documentType, title, language: 'en', verificationStatus: 'verified' }, embedding: this.embedder.encodeLocal(`${title} ${content}`), createdAt: now });
+    };
+
+    addKnowledgeDoc('doc-gupta-return', 'shop-gupta', 'return_policy', 'Gupta Kirana — Returns', 'Unopened grocery items are returnable within 24 hours with the original bill. Dairy and fresh milk are exchangeable within 4 hours if spoiled.');
+    addKnowledgeDoc('doc-gupta-delivery', 'shop-gupta', 'delivery_policy', 'Gupta Kirana — Delivery Policy', 'Free home delivery within 2 km on orders above ₹200. Delivery takes 15 to 20 minutes in Arera Colony.');
+    addKnowledgeDoc('doc-gupta-hours', 'shop-gupta', 'opening_hours', 'Gupta Kirana — Opening Hours', 'Open daily from 7:00 AM to 10:00 PM including Sundays.');
+    addKnowledgeDoc('doc-sharma-delivery', 'shop-sharma', 'delivery_policy', 'Sharma Supermart — Delivery Policy', 'Home delivery in MP Nagar within 30 minutes. Free delivery on orders above ₹300; ₹20 delivery fee below ₹300.');
+    addKnowledgeDoc('doc-patel-pickup', 'shop-patel', 'pickup_policy', 'Patel Provision Store — Pickup Only', 'Patel Provision Store offers counter pickup only within 10 minutes of order confirmation. No home delivery available.');
+
+    this.reviewQueue.push({
+      id: 'rev-1', ingestionJobId: 'job-seed-1', rawName: 'Fortun Tel 2Ltr', normalizedName: 'fortun tel 2ltr',
+      suggestedProductId: 'prod-oil', suggestedVariantId: 'var-fortune-2l', suggestedLabel: 'Fortune Sunlite Oil (2L)',
+      confidence: 0.78, status: 'pending', brand: 'Fortune', packageSize: 2, unit: 'l', price: 264, shopId: 'shop-sharma', createdAt: now,
+    });
+
+    this.orders.push({
+      id: 'ord-8412', orderCode: 'KIQ-8412', customerId: 'cust-1', shopId: 'shop-gupta', shopName: 'Gupta Kirana',
+      items: [{ variantId: 'var-aashirvaad-5kg', label: 'Aashirvaad Atta 5kg', quantity: 1, unitPrice: 245, verificationSource: 'pos_sync' }],
+      totalAmount: 245, status: 'delivered', createdAt: '2026-11-27T14:20:00.000Z',
+    });
+  }
+}
