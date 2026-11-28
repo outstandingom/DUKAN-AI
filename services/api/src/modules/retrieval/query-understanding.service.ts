@@ -4,7 +4,7 @@ export interface StructuredQuery {
   rawQuery: string;
   normalizedQuery: string;
   language: LanguageCode;
-  intent: 'product_search' | 'knowledge_search' | 'hybrid_product_and_policy' | 'add_to_cart' | 'order_status';
+  intent: 'product_search' | 'knowledge_search' | 'hybrid_product_and_policy' | 'shop_list' | 'add_to_cart' | 'order_status';
   brand?: string;
   packageSize?: number;
   unit?: UnitType;
@@ -83,10 +83,12 @@ export class QueryUnderstandingService {
 
     const requiresDelivery = /\b(delivery|deliver|home delivery|डिलीवरी)\b/i.test(lower);
     const hasPolicyTerms = /\b(policy|return|refund|exchange|opening|hours|timing|pickup|delivery|वापसी|खुला|डिलीवरी)\b/i.test(lower);
+    const hasShopListTerms = /\b(shop|shops|store|stores|kirana|dukaan|dukan|nearby|near me|दुकान)\b/i.test(lower);
     const hasProductTerms = Boolean(brand || canonicalProductHint || packageSize);
 
     let intent: StructuredQuery['intent'] = 'product_search';
     if (/\b(add to cart|cart me|basket)\b/i.test(lower)) intent = 'add_to_cart';
+    else if (hasShopListTerms && !hasProductTerms && !hasPolicyTerms) intent = 'shop_list';
     else if (hasPolicyTerms && hasProductTerms) intent = 'hybrid_product_and_policy';
     else if (hasPolicyTerms && !hasProductTerms) intent = 'knowledge_search';
 

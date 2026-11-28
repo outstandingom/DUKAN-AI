@@ -19,6 +19,7 @@ import type {
   AuthUser,
   CartItem,
   CustomerTab,
+  NearbyShop,
   OrderRecord,
   ProductMatch,
   RetrievedKnowledge,
@@ -41,6 +42,7 @@ export function App() {
   const [query, setQuery] = useState('2L Fortune oil');
   const [products, setProducts] = useState<ProductMatch[]>([]);
   const [knowledge, setKnowledge] = useState<RetrievedKnowledge[]>([]);
+  const [nearbyShops, setNearbyShops] = useState<NearbyShop[]>([]);
   const [answer, setAnswer] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -49,10 +51,12 @@ export function App() {
 
   const isAdmin = user?.role === 'admin' || new URLSearchParams(window.location.search).get('admin') === '1';
 
-  async function runSearch(q: string) {
-    const res = await apiFetch<SearchResponse>(`/api/search?q=${encodeURIComponent(q)}`);
+  async function runSearch(q: string, shopId?: string) {
+    const qs = shopId ? `&shopId=${encodeURIComponent(shopId)}` : '';
+    const res = await apiFetch<SearchResponse>(`/api/search?q=${encodeURIComponent(q)}${qs}`);
     setProducts(res.products);
     setKnowledge(res.knowledge);
+    setNearbyShops(res.nearbyShops ?? []);
     setAnswer(res.answer);
   }
 
@@ -125,6 +129,7 @@ export function App() {
     setQuery(phrase);
     setProducts(res.products);
     setKnowledge(res.knowledge);
+    setNearbyShops(res.nearbyShops ?? []);
     setAnswer(res.answer);
     setVoiceOpen(false);
     setRole('customer');
@@ -169,6 +174,7 @@ export function App() {
             strings={strings}
             products={products}
             knowledge={knowledge}
+            nearbyShops={nearbyShops}
             answer={answer}
             onQueryChange={setQuery}
             onSearch={runSearch}

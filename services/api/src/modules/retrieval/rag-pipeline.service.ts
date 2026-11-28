@@ -1,5 +1,5 @@
 import type { CommerceStore } from '../../db/store.ts';
-import type { VerificationStatus } from '../../types/domain.ts';
+import type { Shop, VerificationStatus } from '../../types/domain.ts';
 import type { ProductMatch, RetrievedKnowledge } from './commerce-retrieval.interface.ts';
 import { CommerceRetrievalServiceImpl } from './commerce-retrieval.service.ts';
 import { GeminiService } from './gemini.service.ts';
@@ -15,6 +15,7 @@ export interface RagResponse {
   lastUpdatedTimestamp: string;
   products: ProductMatch[];
   knowledge: RetrievedKnowledge[];
+  nearbyShops: Shop[];
   answer: string;
   needsClarification: boolean;
   needsCallVerification: boolean;
@@ -43,8 +44,11 @@ export class RagPipelineService {
 
     let products: ProductMatch[] = [];
     let knowledge: RetrievedKnowledge[] = [];
+    let nearbyShops: Shop[] = [];
 
-    if (structured.intent === 'knowledge_search') {
+    if (structured.intent === 'shop_list') {
+      nearbyShops = [...store.shops].filter((s) => s.isActive).sort((a, b) => a.distanceKm - b.distanceKm);
+    } else if (structured.intent === 'knowledge_search') {
       knowledge = await retrieval.searchKnowledge({ rawQuery: rawInput, shopId, limit: 5 });
     } else if (structured.intent === 'hybrid_product_and_policy') {
       [products, knowledge] = await Promise.all([
@@ -53,6 +57,10 @@ export class RagPipelineService {
       ]);
     } else {
       products = await retrieval.searchProducts({ rawQuery: rawInput, shopId, limit: 8 });
+      if (products.length === 0) {
+        // Helpful fallback: show nearby active shops if no specific product matched
+        nearbyShops = [...store.shops].filter((s) => s.isActive).sort((a, b) => a.distanceKm - b.distanceKm);
+      }
     }
 
     const sourceDocumentIds = knowledge.map((k) => k.documentId);
@@ -68,16 +76,22 @@ export class RagPipelineService {
       ...knowledge.slice(0, 4).map((k) => `[DOC:${k.documentId}] ${k.title}: ${k.content} (status=${k.verificationStatus})`),
     ];
 
-    if (products.length === 0 && knowledge.length === 0) {
+    if (products.length === 0 && knowledge.length === 0 && nearbyShops.length === 0) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
-        verificationStatus: 'unverified', lastUpdatedTimestamp, products: [], knowledge: [],
+        verificationStatus: 'unverified', lastUpdatedTimestamp, products: [], knowledge: [], nearbyShops: [],
         answer: 'I could not find a verified matching product or shop policy for your request. Could you clarify the brand, pack size, or shop name?',
         needsClarification: true, needsCallVerification: false, grounded: true,
       };
     }
 
     const answerParts: string[] = [];
+    if (nearbyShops.length > 0 && products.length === 0) {
+      const topShop = nearbyShops[0];
+      answerParts.push(
+        `Found ${nearbyShops.length} nearby shops. Closest is ${topShop.name} (${topShop.distanceKm} km, ${topShop.locality}).`
+      );
+    }
     if (products.length > 0) {
       const top = products[0];
       const qtyNote =
@@ -97,8 +111,8 @@ export class RagPipelineService {
 
     return {
       structuredQuery: structured, retrievedContent: contextBlocks.join('\n'), sourceDocumentIds, shopIds, relevanceScores,
-      verificationStatus, lastUpdatedTimestamp, products, knowledge, answer: finalAnswer,
-      needsClarification: false, needsCallVerification: products.some((p) => p.verificationStatus === 'unverified' || p.verificationStatus === 'stale'), grounded: true,
+      verificationStatus, lastUpdatedTimestamp, products, knowledge, nearbyShops, answer: finalAnswer,
+      needsClarification: false, needsCallVerification: false, grounded: true,
     };
   }
 }

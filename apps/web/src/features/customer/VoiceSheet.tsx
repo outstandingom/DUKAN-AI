@@ -12,8 +12,8 @@ interface VoiceSheetProps {
 
 const VOICE_PRESETS = [
   { label: '"I want 5 kg sugar"', phrase: 'I want 5 kg sugar' },
+  { label: '"Shops near me"', phrase: 'Show nearby shops near me' },
   { label: '"2L Fortune tel"', phrase: 'Mujhe do litre Fortune ka tel chahiye' },
-  { label: '"5kg Atta"', phrase: 'Aashirvaad Atta 5kg' },
   { label: '"Electrician near me"', phrase: 'electrician near me' },
 ];
 
@@ -34,9 +34,11 @@ export function VoiceSheet({ open, hindi, onClose, onProcessVoice }: VoiceSheetP
   const [processing, setProcessing] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
   const recRef = useRef<SpeechRec | null>(null);
+  const finalHeardRef = useRef('');
 
   function startMic() {
     setMicError(null);
+    finalHeardRef.current = '';
     const w = window as unknown as {
       SpeechRecognition?: new () => SpeechRec;
       webkitSpeechRecognition?: new () => SpeechRec;
@@ -54,13 +56,12 @@ export function VoiceSheet({ open, hindi, onClose, onProcessVoice }: VoiceSheetP
     recRef.current = rec;
     setListening(true);
 
-    let finalHeard = '';
     rec.onresult = (ev) => {
       const text = Array.from({ length: ev.results.length })
         .map((_, i) => ev.results[i][0]?.transcript ?? '')
         .join(' ')
         .trim();
-      finalHeard = text;
+      finalHeardRef.current = text;
       setTranscript(text);
     };
     rec.onerror = (ev) => {
@@ -69,8 +70,9 @@ export function VoiceSheet({ open, hindi, onClose, onProcessVoice }: VoiceSheetP
     };
     rec.onend = () => {
       setListening(false);
-      if (finalHeard) {
-        void submitPhrase(finalHeard);
+      const spoken = finalHeardRef.current.trim();
+      if (spoken) {
+        void submitPhrase(spoken);
       }
     };
     rec.start();

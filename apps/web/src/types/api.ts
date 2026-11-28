@@ -33,9 +33,20 @@ export interface RetrievedKnowledge {
   verificationStatus: string;
 }
 
+export interface NearbyShop {
+  id: string;
+  name: string;
+  locality: string;
+  distanceKm: number;
+  deliveryAvailable: boolean;
+  estimatedDeliveryMins: number;
+  openingHours: string;
+}
+
 export interface SearchResponse {
   products: ProductMatch[];
   knowledge: RetrievedKnowledge[];
+  nearbyShops?: NearbyShop[];
   answer: string;
 }
 

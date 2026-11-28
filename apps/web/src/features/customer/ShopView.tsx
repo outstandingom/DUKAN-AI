@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { FeedPostCard } from '../../components/ui/FeedPostCard';
 import { SearchBar } from '../../components/ui/SearchBar';
 import type { UiStrings } from '../../lib/i18n';
-import type { ProductMatch, RetrievedKnowledge } from '../../types/api';
+import type { NearbyShop, ProductMatch, RetrievedKnowledge } from '../../types/api';
 
 interface ShopViewProps {
   query: string;
   strings: UiStrings;
   products: ProductMatch[];
   knowledge: RetrievedKnowledge[];
+  nearbyShops: NearbyShop[];
   answer: string;
   onQueryChange: (q: string) => void;
-  onSearch: (q: string) => void;
+  onSearch: (q: string, shopId?: string) => void;
   onAddToCart: (p: ProductMatch) => void;
   onOpenVoice: () => void;
   onOpenOrders: () => void;
@@ -34,6 +36,7 @@ export function ShopView({
   strings,
   products,
   knowledge,
+  nearbyShops,
   answer,
   onQueryChange,
   onSearch,
@@ -130,19 +133,48 @@ export function ShopView({
 
       <div className="sec-label">
         <span>{strings.verifiedFeed}</span>
-        <span>{products.length} {strings.results}</span>
+        <span>{products.length || nearbyShops.length} {strings.results}</span>
       </div>
 
-      {answer && products.length > 0 && (
+      {answer && (products.length > 0 || nearbyShops.length > 0) && (
         <Badge tone="ok" icon="auto_awesome">{answer}</Badge>
       )}
 
-      {products.length === 0 && knowledge.length === 0 && (
+      {products.length === 0 && knowledge.length === 0 && nearbyShops.length === 0 && (
         <Card>
           <div className="title">No verified match found</div>
           <div className="sub">{answer || 'Try specifying brand and pack size.'}</div>
         </Card>
       )}
+
+      {nearbyShops.map((shop) => (
+        <Card key={shop.id}>
+          <div className="row">
+            <div className="shop-meta">
+              <div className="shop-avatar">
+                <span className="material-symbols-rounded">storefront</span>
+              </div>
+              <div>
+                <div className="title">{shop.name}</div>
+                <div className="sub">
+                  {shop.locality} • {shop.distanceKm} km • {shop.openingHours}
+                </div>
+              </div>
+            </div>
+            <Badge tone="ok">{shop.deliveryAvailable ? `${shop.estimatedDeliveryMins}m` : 'Pickup'}</Badge>
+          </div>
+          <Button
+            variant="add"
+            icon="store"
+            onClick={() => {
+              onQueryChange('oil');
+              onSearch('oil', shop.id);
+            }}
+          >
+            Browse Shop Stock
+          </Button>
+        </Card>
+      ))}
 
       {products.map((p) => (
         <FeedPostCard

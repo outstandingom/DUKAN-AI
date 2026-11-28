@@ -162,4 +162,14 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
     }
     assert.equal(typeof repo.isEnabled(), 'boolean');
   });
+
+  it('lists nearby shops sorted by distance when user asks for shops near me', async () => {
+    const store = new CommerceStore();
+    const rag = new RagPipelineService();
+    const res = await rag.run(store, 'Show nearby shops near me');
+    assert.equal(res.structuredQuery.intent, 'shop_list');
+    assert.ok(res.nearbyShops.length >= 3);
+    assert.equal(res.nearbyShops[0].name, 'Gupta Kirana');
+    assert.ok(res.nearbyShops[0].distanceKm <= res.nearbyShops[1].distanceKm);
+  });
 });
