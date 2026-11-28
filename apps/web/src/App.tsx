@@ -225,7 +225,7 @@ export function App() {
           setCustomerTab(tab);
           if (tab === 'orders') void loadOrders();
         }}
-        onSelectServices={() => setRole('services')}
+        onOpenProfile={() => setAuthOpen(true)}
         onOpenVoice={() => setVoiceOpen(true)}
       />
     </div>

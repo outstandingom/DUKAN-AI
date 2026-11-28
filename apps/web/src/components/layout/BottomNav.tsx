@@ -6,7 +6,7 @@ interface BottomNavProps {
   cartCount: number;
   hindi: boolean;
   onNavigateCustomer: (tab: CustomerTab) => void;
-  onSelectServices: () => void;
+  onOpenProfile: () => void;
   onOpenVoice: () => void;
 }
 
@@ -16,7 +16,7 @@ export function BottomNav({
   cartCount,
   hindi,
   onNavigateCustomer,
-  onSelectServices,
+  onOpenProfile,
   onOpenVoice,
 }: BottomNavProps) {
   return (
@@ -54,11 +54,11 @@ export function BottomNav({
       </button>
 
       <button
-        className={`nav-btn ${activeRole === 'services' ? 'active' : ''}`}
-        onClick={onSelectServices}
+        className="nav-btn"
+        onClick={onOpenProfile}
       >
-        <span className="material-symbols-rounded">handyman</span>
-        <span>Services</span>
+        <span className="material-symbols-rounded">person</span>
+        <span>Profile</span>
       </button>
     </nav>
   );
