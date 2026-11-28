@@ -42,7 +42,24 @@ export function createApp() {
   });
 
   app.use(express.json({ limit: '5mb' }));
-  app.use(express.static(webRoot));
+  const apiOnly = process.env.API_ONLY === 'true' || process.env.RENDER === 'true';
+  if (!apiOnly) {
+    app.use(express.static(webRoot));
+  } else {
+    app.get('/', (_req, res) => {
+      res.json({
+        service: 'DUKAN-AI City Commerce Backend API',
+        status: 'ok',
+        endpoints: {
+          ping: '/ping',
+          health: '/api/health',
+          search: '/api/search?q=2L+Fortune+oil',
+          sarvamVoice: '/api/voice/sarvam',
+          seedDemo: '/api/seed-demo',
+        },
+      });
+    });
+  }
 
   // Root /ping for Render health check & UptimeRobot keep-alive
   app.get('/ping', (_req, res) => {
