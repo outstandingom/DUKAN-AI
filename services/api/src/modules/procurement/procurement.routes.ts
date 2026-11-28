@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import type { CommerceStore } from '../../db/store.ts';
+import { SupabaseRepository } from '../../db/supabase-repo.ts';
 
-export function createProcurementRouter(store: CommerceStore): Router {
+export function createProcurementRouter(store: CommerceStore, repo = new SupabaseRepository()): Router {
   const router = Router();
 
   router.get('/', (_req, res) => {
@@ -39,6 +40,7 @@ export function createProcurementRouter(store: CommerceStore): Router {
       createdAt: new Date().toISOString(),
     };
     store.procurementRequests.unshift(request);
+    void repo.persistProcurement(request);
     res.status(201).json({ request });
   });
 

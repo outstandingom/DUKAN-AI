@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import type { CommerceStore } from '../../db/store.ts';
+import { SupabaseRepository } from '../../db/supabase-repo.ts';
 
-export function createLogisticsRouter(store: CommerceStore): Router {
+export function createLogisticsRouter(store: CommerceStore, repo = new SupabaseRepository()): Router {
   const router = Router();
 
   router.get('/partners', (_req, res) => res.json({ partners: store.courierPartners }));
@@ -59,6 +60,7 @@ export function createLogisticsRouter(store: CommerceStore): Router {
 
     job.status = 'delivered';
     job.deliveredAt = new Date().toISOString();
+    void repo.persistDeliveryAssignment(job);
     const partner = store.courierPartners.find((p) => p.id === job.courierPartnerId);
     if (partner) partner.totalEarningsInr += job.payoutInr;
 

@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import type { CommerceStore } from '../../db/store.ts';
+import { SupabaseRepository } from '../../db/supabase-repo.ts';
 
-export function createServicesRouter(store: CommerceStore): Router {
+export function createServicesRouter(store: CommerceStore, repo = new SupabaseRepository()): Router {
   const router = Router();
 
   // Discover local services (e.g. "electrician near me available today")
@@ -66,6 +67,7 @@ export function createServicesRouter(store: CommerceStore): Router {
       createdAt: new Date().toISOString(),
     };
     store.serviceBookings.unshift(booking);
+    void repo.persistServiceBooking(booking);
     res.status(201).json({ booking });
   });
 

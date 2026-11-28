@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import type { CommerceStore } from '../../db/store.ts';
+import { SupabaseRepository } from '../../db/supabase-repo.ts';
 import { AuthService, extractBearerToken } from '../auth/auth.service.ts';
 import { OrderService } from './order.service.ts';
 
 export function createOrdersRouter(
   store: CommerceStore,
   orderService = new OrderService(),
-  authService = new AuthService()
+  authService = new AuthService(),
+  repo = new SupabaseRepository()
 ): Router {
   const router = Router();
 
@@ -25,7 +27,9 @@ export function createOrdersRouter(
         }
       }
       const items = Array.isArray(req.body?.items) ? req.body.items : [];
-      res.status(201).json({ orders: orderService.createOrder(store, { customerId, items }) });
+      const created = orderService.createOrder(store, { customerId, items });
+      for (const ord of created) void repo.persistOrder(ord);
+      res.status(201).json({ orders: created });
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
     }

@@ -1,9 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CommerceStore } from '../src/db/store.ts';
+import { SupabaseRepository } from '../src/db/supabase-repo.ts';
 import { CallTranscriptExtractionService } from '../src/modules/calling/call-transcript-extraction.service.ts';
 import { IngestionOrchestratorService } from '../src/modules/data-ingestion/ingestion-orchestrator.service.ts';
 import { OrderService } from '../src/modules/orders/order.service.ts';
+import { GeminiService } from '../src/modules/retrieval/gemini.service.ts';
 import { QueryUnderstandingService } from '../src/modules/retrieval/query-understanding.service.ts';
 import { RagPipelineService } from '../src/modules/retrieval/rag-pipeline.service.ts';
 import { mapAppLangToSarvam, SarvamVoiceService } from '../src/modules/voice/sarvam.service.ts';
@@ -140,5 +142,15 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
     assert.equal(msg, 'Aarav, Best vendor: Gupta Kirana');
     const tts = await sarvam.textToSpeech({ text: msg, languageCode: 'hi-IN' });
     assert.equal(tts.languageCode, 'hi-IN');
+  });
+
+  it('gracefully falls back when GEMINI_API_KEY and SUPABASE_SERVICE_ROLE_KEY are unset', async () => {
+    const gemini = new GeminiService();
+    const repo = new SupabaseRepository();
+    if (!gemini.isConfigured()) {
+      const answer = await gemini.synthesizeGroundedAnswer('test', 'ctx', 'fallback answer');
+      assert.equal(answer, 'fallback answer');
+    }
+    assert.equal(typeof repo.isEnabled(), 'boolean');
   });
 });

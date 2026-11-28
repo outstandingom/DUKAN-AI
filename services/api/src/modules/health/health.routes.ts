@@ -1,9 +1,13 @@
 import { Router } from 'express';
 import type { CommerceStore } from '../../db/store.ts';
 import { checkSupabaseConnection } from '../../db/supabase.ts';
+import { GeminiService } from '../retrieval/gemini.service.ts';
+import { SarvamVoiceService } from '../voice/sarvam.service.ts';
 
 export function createHealthRouter(store: CommerceStore): Router {
   const router = Router();
+  const gemini = new GeminiService();
+  const sarvam = new SarvamVoiceService();
 
   router.get('/ping', (_req, res) => {
     res.json({
@@ -27,6 +31,10 @@ export function createHealthRouter(store: CommerceStore): Router {
       services: store.serviceOfferings.length,
       businesses: store.businesses.length,
       couriers: store.courierPartners.length,
+      integrations: {
+        sarvamConfigured: sarvam.isConfigured(),
+        geminiConfigured: gemini.isConfigured(),
+      },
       supabase,
     });
   });

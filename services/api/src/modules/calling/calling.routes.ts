@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import type { CommerceStore } from '../../db/store.ts';
+import { SupabaseRepository } from '../../db/supabase-repo.ts';
 import { CallTranscriptExtractionService } from './call-transcript-extraction.service.ts';
 
 export function createCallingRouter(
   store: CommerceStore,
-  callExtractor = new CallTranscriptExtractionService()
+  callExtractor = new CallTranscriptExtractionService(),
+  repo = new SupabaseRepository()
 ): Router {
   const router = Router();
 
@@ -24,6 +26,7 @@ export function createCallingRouter(
           'Haan ji, Fortune Sunlite 2 litre oil available hai, 4 bottles bache hain, price 262 rupaye hai.',
         transcriptReference: `exotel://call-${Date.now()}`,
       });
+      void repo.persistCallVerification(verification);
       res.json({
         verification,
         updatedPrice: verification.extractedPrice ?? 262,

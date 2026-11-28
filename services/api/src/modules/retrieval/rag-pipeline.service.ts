@@ -2,6 +2,7 @@ import type { CommerceStore } from '../../db/store.ts';
 import type { VerificationStatus } from '../../types/domain.ts';
 import type { ProductMatch, RetrievedKnowledge } from './commerce-retrieval.interface.ts';
 import { CommerceRetrievalServiceImpl } from './commerce-retrieval.service.ts';
+import { GeminiService } from './gemini.service.ts';
 import { QueryUnderstandingService, type StructuredQuery } from './query-understanding.service.ts';
 
 export interface RagResponse {
@@ -22,10 +23,23 @@ export interface RagResponse {
 
 export class RagPipelineService {
   private readonly queryUnderstanding = new QueryUnderstandingService();
+  private readonly gemini = new GeminiService();
 
   async run(store: CommerceStore, rawInput: string, shopId?: string): Promise<RagResponse> {
     const retrieval = new CommerceRetrievalServiceImpl(store);
     const structured = this.queryUnderstanding.extract(rawInput);
+
+    // Enrich complex/ambiguous queries via Gemini LLM when GEMINI_API_KEY is configured
+    if (!structured.canonicalProductHint && !structured.brand && this.gemini.isConfigured()) {
+      const llmParsed = await this.gemini.extractStructuredQuery(rawInput);
+      if (llmParsed) {
+        if (llmParsed.brand) structured.brand = llmParsed.brand;
+        if (llmParsed.packageSize) structured.packageSize = llmParsed.packageSize;
+        if (llmParsed.unit) structured.unit = llmParsed.unit;
+        if (llmParsed.canonicalProductHint) structured.canonicalProductHint = llmParsed.canonicalProductHint;
+        if (llmParsed.intent) structured.intent = llmParsed.intent;
+      }
+    }
 
     let products: ProductMatch[] = [];
     let knowledge: RetrievedKnowledge[] = [];
@@ -76,9 +90,14 @@ export class RagPipelineService {
     }
     if (knowledge.length > 0) answerParts.push(`${knowledge[0].title}: ${knowledge[0].content}`);
 
+    const fallbackAnswer = answerParts.join(' ');
+    const finalAnswer = this.gemini.isConfigured()
+      ? await this.gemini.synthesizeGroundedAnswer(rawInput, contextBlocks.join('\n'), fallbackAnswer)
+      : fallbackAnswer;
+
     return {
       structuredQuery: structured, retrievedContent: contextBlocks.join('\n'), sourceDocumentIds, shopIds, relevanceScores,
-      verificationStatus, lastUpdatedTimestamp, products, knowledge, answer: answerParts.join(' '),
+      verificationStatus, lastUpdatedTimestamp, products, knowledge, answer: finalAnswer,
       needsClarification: false, needsCallVerification: products.some((p) => p.verificationStatus === 'unverified' || p.verificationStatus === 'stale'), grounded: true,
     };
   }
