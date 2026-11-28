@@ -15,7 +15,8 @@
     "dev:web": "vite apps/web",
     "test": "node --test --experimental-strip-types services/api/test/**/*.test.ts",
     "eval:rag": "node --experimental-strip-types scripts/run_rag_eval.ts",
-    "eval:embeddings": "node --experimental-strip-types scripts/benchmark_embeddings.ts"
+    "eval:embeddings": "node --experimental-strip-types scripts/benchmark_embeddings.ts",
+    "seed:supabase": "node --experimental-strip-types scripts/seed_supabase.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
