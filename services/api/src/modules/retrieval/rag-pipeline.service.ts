@@ -182,7 +182,7 @@ export class RagPipelineService {
       };
     }
 
-    if ((/\b(cart|basket)\b.*\b(open|show|view|check|my|kholo|khol|dikhao|dikha)\b|\b(open|show|view|check|my|kholo|khol|dikhao|dikha)\b.*\b(cart|basket)\b)|कार्ट|टोकरी/i.test(rawInput)) {
+    if (/\b(cart|basket)\b.*\b(open|show|view|check|my|kholo|khol|dikhao|dikha)\b|\b(open|show|view|check|my|kholo|khol|dikhao|dikha)\b.*\b(cart|basket)\b|कार्ट|टोकरी/i.test(rawInput)) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
