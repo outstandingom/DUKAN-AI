@@ -17,6 +17,7 @@ const VOICE_PRESETS = [
   { label: '"Open my inventory"', phrase: 'Open my inventory' },
   { label: '"Find best deal for rice"', phrase: 'Find the best deal for rice near me' },
   { label: '"Open my cart"', phrase: 'Open my cart' },
+  { label: '"Add Fortune oil to cart"', phrase: 'Add 2L Fortune oil to my cart' },
   { label: '"Show my recent orders"', phrase: 'Show my recent orders' },
   { label: '"Show nearby shops"', phrase: 'Show nearby shops' },
   { label: '"Open my shop dashboard"', phrase: 'Open my shop dashboard' },
