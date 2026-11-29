@@ -24,6 +24,14 @@ describe('Voice-to-action navigation', () => {
     assert.match(result.answer, /which product/i);
   });
 
+  it('previews a verified in-stock product before voice add-to-cart confirmation', async () => {
+    const result = await new RagPipelineService().run(new CommerceStore(), 'Add 2L Fortune oil to my cart');
+    assert.equal(result.uiAction.type, 'PREVIEW_ADD_TO_CART');
+    assert.equal(result.products.length, 1);
+    assert.equal(result.products[0].inStock, true);
+    assert.ok(result.products[0].price !== null);
+  });
+
   it('opens customer cart and order history from natural phrasing', async () => {
     const rag = new RagPipelineService();
     const store = new CommerceStore();
