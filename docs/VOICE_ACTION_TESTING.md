@@ -28,7 +28,8 @@ The current VoiceSheet uses browser SpeechRecognition and sends the transcript t
 
 - `Open my inventory` / `Meri inventory kholo` — opens retailer inventory.
 - `Show low stock items` — opens inventory filtered to quantities of 10 or fewer.
-- `Open my shop dashboard` — opens the retailer workspace.
+- `Open my shop dashboard` / `Show my dashboard` — opens the retailer workspace.
+- `Show pending orders` — opens the retailer workspace to review incoming customer orders.
 - `Open supplier workspace` — opens the supplier workspace.
 - `Show courier jobs` — opens the courier workspace.
 
