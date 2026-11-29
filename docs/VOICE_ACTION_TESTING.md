@@ -1,6 +1,6 @@
 # Voice-to-Action: quick test guide
 
-This branch adds retailer inventory navigation and a first best-deal ranking path to the existing Sarvam voice flow.
+This branch extends the existing Sarvam voice flow with customer and retailer navigation, retailer inventory visibility, and a first best-deal ranking path.
 
 ## Run locally
 
@@ -14,19 +14,31 @@ The current VoiceSheet uses browser SpeechRecognition and sends the transcript t
 
 ## Commands to try
 
-- `Open my inventory` — switches to the retailer workspace and scrolls to Inventory & Stock.
-- `Meri inventory kholo` — same navigation in Hinglish.
-- `स्टॉक दिखाओ` — opens inventory from Hindi speech.
-- `Show low stock items` — opens inventory filtered to quantities of 10 or fewer.
+### Customer
+
+- `Open home` — opens the customer shop feed.
+- `Show nearby shops` — searches and displays nearby shops.
+- `Open my cart` / `Mera cart kholo` — opens the customer cart.
+- `Show my recent orders` / `Track last order` — opens order and service-booking history.
 - `Find the best deal for rice near me` — searches matching products and prioritizes in-stock, verified offers by normalized pack price.
 - `Find the best deal for me` — asks which product to compare because no product was named.
+- `Find an electrician` — opens local service discovery.
+
+### Retailer and partner workspaces
+
+- `Open my inventory` / `Meri inventory kholo` — opens retailer inventory.
+- `Show low stock items` — opens inventory filtered to quantities of 10 or fewer.
+- `Open my shop dashboard` — opens the retailer workspace.
+- `Open supplier workspace` — opens the supplier workspace.
+- `Show courier jobs` — opens the courier workspace.
 
 ## Tests
 
-Run `npm test` to execute the API test suite, including the new voice navigation tests.
+Run `npm test` to execute the API test suite, including voice navigation coverage for customer, retailer, supplier, and courier flows.
 
 ## Scope and limitations
 
 - Inventory reads the current demo CommerceStore data and default retailer selection in RetailerView. It is not tenant-secured yet. Before production, protect the inventory endpoint with requireAuth and requireRole, and derive the business ID from the authenticated user.
 - Best-deal ranking compares normalized price per kg/litre for returned product matches. It is a catalog comparison, not a coupon or promotion engine.
-- This change does not place orders, mutate stock, or perform irreversible actions by voice.
+- These voice intents navigate or read data only. They do not place orders, mutate stock, accept/reject orders, or perform financial actions. Add a preview and explicit confirmation step before enabling those mutations.
+- The current CommerceStore is demo/in-memory state; persistence and user/business scoping must be completed before treating these flows as production-ready.
