@@ -16,6 +16,7 @@ export interface UiActionTrigger {
     | 'OPEN_CART_TAB'
     | 'OPEN_ORDERS_TAB'
     | 'OPEN_RETAILER_TAB'
+    | 'OPEN_INVENTORY_TAB'
     | 'OPEN_SUPPLIER_TAB'
     | 'OPEN_COURIER_TAB'
     | 'OPEN_ADMIN_TAB'
@@ -60,6 +61,8 @@ export class RagPipelineService {
   ): Promise<RagResponse> {
     const retrieval = new CommerceRetrievalServiceImpl(store);
     const structured = this.queryUnderstanding.extract(rawInput);
+    const lower = rawInput.toLowerCase();
+    const wantsBestDeal = /\b(best deal|best price|lowest price|cheapest|value for money|sasta|sabse sasta|kam daam|सबसे सस्ता|कम दाम|अच्छा सौदा)\b/i.test(rawInput);
 
     // Enrich natural-language queries via Groq (primary fast LLM) or Gemini fallback
     if (!structured.canonicalProductHint && !structured.brand) {
@@ -81,7 +84,6 @@ export class RagPipelineService {
     let knowledge: RetrievedKnowledge[] = [];
     let nearbyShops: Shop[] = [];
     let services: ServiceOffering[] = [];
-    const lower = rawInput.toLowerCase();
 
     // Backend-driven navigation & workflow triggers for all sections & buttons
     if (/\b(profile|account|login|sign\s*in|register|auth)\b/i.test(lower)) {
@@ -125,6 +127,29 @@ export class RagPipelineService {
       };
     }
 
+    const inventoryCommand = /\b(inventory|stock|stock levels|low stock|low inventory)\b|इन्वेंटरी|स्टॉक|माल/i.test(rawInput);
+    const inventoryNavigation = /\b(open|go to|show|view|check|see|list|display|my|which|what|how much|kitna|kitne)\b|खोलो|खोलिए|दिखाओ|दिखाइए|देखो|देखिए|dikhao|dikha do|kholo|khol do|mera|meri|mere/i.test(rawInput);
+    const wantsLowStock = /\b(low stock|low inventory|out of stock)\b|कम स्टॉक|स्टॉक कम|stock kam/i.test(rawInput);
+    if (inventoryCommand && (inventoryNavigation || wantsLowStock)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_INVENTORY_TAB', targetRole: 'retailer', filterQuery: wantsLowStock ? 'low-stock' : 'all' },
+        answer: wantsLowStock ? 'Opening your inventory and highlighting low-stock items.' : 'Opening your inventory.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+    if (wantsBestDeal && !structured.canonicalProductHint) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'unverified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'ANSWER_ONLY', targetRole: 'customer', targetTab: 'shop' },
+        answer: 'Which product should I compare for you? For example, say “Find the best deal for rice” or “Cheapest Fortune oil near me.”',
+        needsClarification: true, needsCallVerification: false, grounded: true,
+      };
+    }
     const serviceMatch = lower.match(/\b(electrician|plumber|ac repair|ac_repair|mechanic|salon|service|services)\b/i);
     if (serviceMatch) {
       const rawCat = serviceMatch[1].toLowerCase().replace(' ', '_');
@@ -227,6 +252,15 @@ export class RagPipelineService {
       products = await retrieval.searchProducts({ rawQuery: rawInput, shopId, userLat: userLocation?.lat, userLng: userLocation?.lng, limit: 8 });
     }
 
+    if (wantsBestDeal && products.length > 1) {
+      const unitPrice = (item: ProductMatch) => {
+        if (item.price === null) return Number.POSITIVE_INFINITY;
+        const packUnits = item.unit === 'g' || item.unit === 'ml' ? item.packageSize / 1000 : item.packageSize;
+        return item.price / Math.max(packUnits || 1, 0.001);
+      };
+      const reliable = (item: ProductMatch) => item.inStock && item.price !== null && (item.verificationStatus === 'verified' || item.verificationStatus === 'call_verified');
+      products = [...products].sort((a, b) => Number(reliable(b)) - Number(reliable(a)) || unitPrice(a) - unitPrice(b));
+    }
     const sourceDocumentIds = knowledge.map((k) => k.documentId);
     const shopIds = Array.from(new Set([...products.map((p) => p.shopId), ...knowledge.map((k) => k.shopId).filter((id): id is string => Boolean(id))]));
     const relevanceScores = [...products.map((p) => p.rrfScore), ...knowledge.map((k) => k.relevanceScore)];
@@ -263,8 +297,9 @@ export class RagPipelineService {
         top.requestedQuantity && top.requestedQuantity > 1
           ? `${top.requestedQuantity} × ${top.packageSize}${top.unit} = ₹${top.estimatedTotal ?? top.price}`
           : `${top.packageSize}${top.unit} for ₹${top.price ?? 'N/A'}`;
+      const offerLabel = wantsBestDeal ? 'Best available deal' : 'Best vendor';
       answerParts.push(
-        `Best vendor: ${top.shopName} (${top.distanceKm} km) has ${top.variantName} — ${qtyNote} (${top.verificationStatus}).`
+        `${offerLabel}: ${top.shopName} (${top.distanceKm} km) has ${top.variantName} — ${qtyNote} (${top.verificationStatus}).`
       );
     }
     if (knowledge.length > 0) answerParts.push(`${knowledge[0].title}: ${knowledge[0].content}`);
