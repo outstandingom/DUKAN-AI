@@ -52,6 +52,7 @@ export interface UiActionTrigger {
     | 'OPEN_CART_TAB'
     | 'OPEN_ORDERS_TAB'
     | 'OPEN_RETAILER_TAB'
+    | 'OPEN_INVENTORY_TAB'
     | 'OPEN_SUPPLIER_TAB'
     | 'OPEN_COURIER_TAB'
     | 'OPEN_ADMIN_TAB'
