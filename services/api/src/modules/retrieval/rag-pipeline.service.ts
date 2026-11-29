@@ -106,7 +106,7 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
-    if (/\b(open|go to|show)\b/i.test(lower) && /\b(home|shop|main)\b/i.test(lower) && !/\bnearby\b/i.test(lower)) {
+    if ((/\b(open|go to|show|view)\b/i.test(lower) && /\b(home|shop|main)\b/i.test(lower) && !/\bnearby\b/i.test(lower)) || /^(घर|होम)( खोलो| दिखाओ)?$/i.test(rawInput.trim())) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
@@ -116,7 +116,7 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
-    if (/\b(open|go to|show)\b/i.test(lower) && /\b(admin|dashboard|moderation)\b/i.test(lower)) {
+    if (/\b(open|go to|show|view)\b/i.test(lower) && /\b(admin|moderation)\b/i.test(lower)) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
@@ -182,7 +182,7 @@ export class RagPipelineService {
       };
     }
 
-    if (/\b(open|show|my)\s*(basket|cart)\b/i.test(lower)) {
+    if ((/\b(cart|basket)\b.*\b(open|show|view|check|my)\b|\b(open|show|view|check|my)\b.*\b(cart|basket)\b)|कार्ट|टोकरी/i.test(rawInput)) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
@@ -192,7 +192,7 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
-    if (/\b(track|my|show)\s*(order|orders|booking|bookings)\b/i.test(lower)) {
+    if ((/\b(order|orders|booking|bookings)\b/i.test(lower) && /\b(track|my|show|open|view|check|recent|last)\b/i.test(lower)) || /ऑर्डर|आर्डर|बुकिंग/i.test(rawInput)) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
@@ -202,7 +202,7 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
-    if (/\b(retailer|my store|shopkeeper)\s*(dashboard|workspace|tab|page)?\b/i.test(lower) && /\b(open|go to|show)\b/i.test(lower)) {
+    if ((/\b(retailer|my store|shopkeeper|my shop|store dashboard)\b/i.test(lower) && /\b(open|go to|show|view)\b/i.test(lower)) || (/\b(open|go to|show|view)\b.*\b(dukaan|dukan|दुकान)\b/i.test(lower) && /\b(dashboard|workspace|store|shop)\b/i.test(lower))) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
@@ -212,7 +212,7 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
-    if (/\b(wholesale|supplier)\b/i.test(lower) && /\b(open|go to|show|bulk)\b/i.test(lower)) {
+    if ((/\b(wholesale|supplier|bulk supply)\b/i.test(lower) && /\b(open|go to|show|view|bulk)\b/i.test(lower)) || (/थोक|सप्लायर/i.test(rawInput) && /खोलो|दिखाओ|देखो/i.test(rawInput))) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
@@ -222,7 +222,7 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
-    if (/\b(courier|delivery jobs|delivery partner)\b/i.test(lower) && /\b(open|go to|show)\b/i.test(lower)) {
+    if ((/\b(courier|delivery jobs|delivery partner)\b/i.test(lower) && /\b(open|go to|show|view)\b/i.test(lower)) || (/डिलीवरी पार्टनर|कूरियर/i.test(rawInput) && /खोलो|दिखाओ|देखो/i.test(rawInput))) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
