@@ -56,6 +56,8 @@ describe('Voice-to-action navigation', () => {
     const store = new CommerceStore();
     const cases = [
       ['Open my shop dashboard', 'OPEN_RETAILER_TAB'],
+      ['Show pending orders', 'OPEN_RETAILER_TAB'],
+      ['Show my dashboard', 'OPEN_RETAILER_TAB'],
       ['Open supplier workspace', 'OPEN_SUPPLIER_TAB'],
       ['Show courier jobs', 'OPEN_COURIER_TAB'],
     ] as const;
