@@ -23,4 +23,45 @@ describe('Voice-to-action navigation', () => {
     assert.equal(result.needsClarification, true);
     assert.match(result.answer, /which product/i);
   });
+
+  it('opens customer cart and order history from natural phrasing', async () => {
+    const rag = new RagPipelineService();
+    const store = new CommerceStore();
+    const cases = [
+      ['Open my cart', 'OPEN_CART_TAB'],
+      ['Show my recent orders', 'OPEN_ORDERS_TAB'],
+      ['Track last order', 'OPEN_ORDERS_TAB'],
+      ['Mera cart kholo', 'OPEN_CART_TAB'],
+      ['Mere orders dikhao', 'OPEN_ORDERS_TAB'],
+    ] as const;
+    for (const [phrase, expected] of cases) {
+      const result = await rag.run(store, phrase);
+      assert.equal(result.uiAction.type, expected, phrase);
+    }
+  });
+
+  it('opens customer home, nearby shops, and service discovery', async () => {
+    const rag = new RagPipelineService();
+    const store = new CommerceStore();
+    const home = await rag.run(store, 'Open home');
+    assert.equal(home.uiAction.type, 'OPEN_HOME_SHOP');
+    const shops = await rag.run(store, 'Show nearby shops');
+    assert.equal(shops.uiAction.type, 'OPEN_NEARBY_SHOPS');
+    const services = await rag.run(store, 'Find an electrician');
+    assert.equal(services.uiAction.type, 'OPEN_SERVICES_TAB');
+  });
+
+  it('opens retailer, supplier, and courier workspaces', async () => {
+    const rag = new RagPipelineService();
+    const store = new CommerceStore();
+    const cases = [
+      ['Open my shop dashboard', 'OPEN_RETAILER_TAB'],
+      ['Open supplier workspace', 'OPEN_SUPPLIER_TAB'],
+      ['Show courier jobs', 'OPEN_COURIER_TAB'],
+    ] as const;
+    for (const [phrase, expected] of cases) {
+      const result = await rag.run(store, phrase);
+      assert.equal(result.uiAction.type, expected, phrase);
+    }
+  });
 });
