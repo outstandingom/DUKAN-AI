@@ -47,6 +47,7 @@ export function App() {
   const [answer, setAnswer] = useState('');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [pendingVoiceProduct, setPendingVoiceProduct] = useState<ProductMatch | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [bookings, setBookings] = useState<ServiceBooking[]>([]);
   const [serviceQuery, setServiceQuery] = useState('');
@@ -158,7 +159,21 @@ export function App() {
       setRole('services');
       return;
     }
+    if (action.type === 'PREVIEW_ADD_TO_CART') {
+      const candidate = res.products.find((product) => product.inStock && product.price !== null &&
+        (product.verificationStatus === 'verified' || product.verificationStatus === 'call_verified'));
+      if (candidate) {
+        setPendingVoiceProduct(candidate);
+        setRole('customer');
+        setCustomerTab('cart');
+      } else {
+        setRole('customer');
+        setCustomerTab('shop');
+      }
+      return;
+    }
     if (action.type === 'OPEN_CART_TAB') {
+      setPendingVoiceProduct(null);
       setRole('customer');
       setCustomerTab('cart');
       return;
@@ -209,6 +224,7 @@ export function App() {
         lng: userLocation?.lng,
       }),
     });
+    setPendingVoiceProduct(null);
     setQuery(phrase);
     setProducts(res.products);
     setKnowledge(res.knowledge);
@@ -274,7 +290,20 @@ export function App() {
           />
         )}
         {role === 'customer' && customerTab === 'cart' && (
-          <CartView items={cart} strings={strings} onPlaceOrder={handlePlaceOrder} />
+          <CartView
+            items={cart}
+            strings={strings}
+            pendingVoiceItem={pendingVoiceProduct}
+            onConfirmVoiceAdd={() => {
+              if (pendingVoiceProduct) {
+                addToCart(pendingVoiceProduct);
+                setAnswer('Added ' + pendingVoiceProduct.variantName + ' to your cart after confirmation.');
+                setPendingVoiceProduct(null);
+              }
+            }}
+            onCancelVoiceAdd={() => setPendingVoiceProduct(null)}
+            onPlaceOrder={handlePlaceOrder}
+          />
         )}
         {role === 'customer' && customerTab === 'orders' && (
           <OrdersView orders={orders} bookings={bookings} strings={strings} />
