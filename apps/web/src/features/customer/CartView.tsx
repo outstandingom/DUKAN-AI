@@ -2,15 +2,18 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import type { UiStrings } from '../../lib/i18n';
-import type { CartItem } from '../../types/api';
+import type { CartItem, ProductMatch } from '../../types/api';
 
 interface CartViewProps {
   items: CartItem[];
   strings: UiStrings;
+  pendingVoiceItem?: ProductMatch | null;
+  onConfirmVoiceAdd?: () => void;
+  onCancelVoiceAdd?: () => void;
   onPlaceOrder: () => void;
 }
 
-export function CartView({ items, strings, onPlaceOrder }: CartViewProps) {
+export function CartView({ items, strings, pendingVoiceItem, onConfirmVoiceAdd, onCancelVoiceAdd, onPlaceOrder }: CartViewProps) {
   const total = items.reduce((sum, item) => sum + item.price, 0);
 
   return (
@@ -19,6 +22,18 @@ export function CartView({ items, strings, onPlaceOrder }: CartViewProps) {
         <span>{strings.yourBasket}</span>
         <span>{strings.liveStatus}</span>
       </div>
+      {pendingVoiceItem && (
+        <Card>
+          <Badge tone="warn" icon="mic">Voice request — confirmation required</Badge>
+          <div className="title">{pendingVoiceItem.variantName} ({pendingVoiceItem.packageSize}{pendingVoiceItem.unit})</div>
+          <div className="sub">{pendingVoiceItem.shopName} • Verified in-stock offer</div>
+          <div className="price">₹{pendingVoiceItem.price}</div>
+          <div className="row">
+            <Button variant="primary" onClick={onConfirmVoiceAdd}>Confirm add to cart</Button>
+            <Button variant="outline" onClick={onCancelVoiceAdd}>Cancel</Button>
+          </div>
+        </Card>
+      )}
       {items.length === 0 ? (
         <Card centered>{strings.emptyBasket}</Card>
       ) : (
