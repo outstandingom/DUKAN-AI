@@ -41,7 +41,7 @@ Run `npm test` to execute the API test suite, including voice navigation coverag
 
 - Inventory reads the current demo CommerceStore data and default retailer selection in RetailerView. It is not tenant-secured yet. Before production, protect the inventory endpoint with requireAuth and requireRole, and derive the business ID from the authenticated user.
 - Best-deal ranking compares normalized price per kg/litre for returned product matches. It is a catalog comparison, not a coupon or promotion engine.
-- These voice intents navigate or read data only. They do not place orders, mutate stock, accept/reject orders, or perform financial actions. Add a preview and explicit confirmation step before enabling those mutations.
+- Voice navigation and inventory intents remain read-only. Voice add-to-cart now requires an explicit preview confirmation, but it does not place orders. Stock mutation, order acceptance/rejection, and financial actions remain disabled.
 - The current CommerceStore is demo/in-memory state; persistence and user/business scoping must be completed before treating these flows as production-ready.
 
 
