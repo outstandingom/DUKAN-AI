@@ -106,7 +106,7 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
-    if ((/\b(open|go to|show|view)\b/i.test(lower) && /\b(home|shop|main)\b/i.test(lower) && !/\bnearby\b/i.test(lower)) || /^(घर|होम)( खोलो| दिखाओ)?$/i.test(rawInput.trim())) {
+    if ((/\b(open|go to|show|view)\b/i.test(lower) && /\b(home|shop|main)\b/i.test(lower) && !/\b(nearby|dashboard|retailer|shopkeeper|store)\b/i.test(lower) && !/\bmy shop\b/i.test(lower)) || /^(घर|होम)( खोलो| दिखाओ)?$/i.test(rawInput.trim())) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
