@@ -73,9 +73,9 @@ export class RagPipelineService {
     // Enrich natural-language queries via Groq (primary fast LLM) or Gemini fallback
     if (!structured.canonicalProductHint && !structured.brand) {
       const llmParsed = this.groq.isConfigured()
-        ? await this.groq.extractStructuredQuery(rawInput)
+        ? await this.groq.extractStructuredQuery(searchInput || rawInput)
         : this.gemini.isConfigured()
-          ? await this.gemini.extractStructuredQuery(rawInput)
+          ? await this.gemini.extractStructuredQuery(searchInput || rawInput)
           : null;
       if (llmParsed) {
         if (llmParsed.brand) structured.brand = llmParsed.brand;
@@ -188,7 +188,7 @@ export class RagPipelineService {
       };
     }
 
-    if (/\b(cart|basket)\b.*\b(open|show|view|check|my|kholo|khol|dikhao|dikha)\b|\b(open|show|view|check|my|kholo|khol|dikhao|dikha)\b.*\b(cart|basket)\b|कार्ट|टोकरी/i.test(rawInput)) {
+    if (!addToCartCommand && if (/\b(cart|basket)\b.*\b(open|show|view|check|my|kholo|khol|dikhao|dikha)\b|\b(open|show|view|check|my|kholo|khol|dikhao|dikha)\b.*\b(cart|basket)\b|कार्ट|टोकरी/i.test(rawInput)) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
