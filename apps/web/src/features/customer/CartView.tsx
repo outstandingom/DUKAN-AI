@@ -34,9 +34,10 @@ export function CartView({ items, strings, pendingVoiceItem, onConfirmVoiceAdd, 
           </div>
         </Card>
       )}
-      {items.length === 0 ? (
+      {items.length === 0 && !pendingVoiceItem && (
         <Card centered>{strings.emptyBasket}</Card>
-      ) : (
+      )}
+      {items.length > 0 && (
         <>
           {items.map((c, idx) => (
             <Card key={`${c.shopId}-${c.variantId}-${idx}`}>
