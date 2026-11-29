@@ -43,3 +43,22 @@ Run `npm test` to execute the API test suite, including voice navigation coverag
 - Best-deal ranking compares normalized price per kg/litre for returned product matches. It is a catalog comparison, not a coupon or promotion engine.
 - These voice intents navigate or read data only. They do not place orders, mutate stock, accept/reject orders, or perform financial actions. Add a preview and explicit confirmation step before enabling those mutations.
 - The current CommerceStore is demo/in-memory state; persistence and user/business scoping must be completed before treating these flows as production-ready.
+
+
+## Voice add-to-cart confirmation
+
+1. Open the voice assistant.
+2. Say: “Add 2L Fortune oil to my cart”.
+3. Confirm that the cart screen shows a product preview with shop, pack size, and price.
+4. Select **Confirm add to cart**. Only then should the item appear in the cart.
+5. Repeat and select **Cancel**. The item must not be added.
+6. Try an unavailable or unverified product. The assistant must explain that it did not add the item.
+
+The voice flow only previews verified, in-stock offers with a known price. It does not place an order.
+
+## Login and registration diagnostics
+
+- The frontend uses VITE_API_BASE_URL when configured. On non-local deployments, it otherwise uses the project's Render API URL; localhost uses the Vite /api proxy.
+- The backend requires SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY) for login and registration. Set these in the backend host's environment settings and redeploy.
+- Check https://dukan-ai-ys83.onrender.com/api/health. The supabase.configured field must be true. Never expose SUPABASE_SERVICE_ROLE_KEY or paste secret keys into the frontend.
+- If email confirmation is enabled in Supabase, registration displays a confirmation message. Confirm the email before logging in.
