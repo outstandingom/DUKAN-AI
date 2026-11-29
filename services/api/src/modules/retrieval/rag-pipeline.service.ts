@@ -192,6 +192,16 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
+    if (/\b(incoming|pending|new customer)\b/i.test(lower) && /\b(order|orders)\b/i.test(lower) || /नए ऑर्डर|आने वाले ऑर्डर/i.test(rawInput)) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_RETAILER_TAB', targetRole: 'retailer' },
+        answer: 'Opening your retailer workspace to review incoming orders.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
     if ((/\b(order|orders|booking|bookings)\b/i.test(lower) && /\b(track|my|show|open|view|check|recent|last|kholo|khol|dikhao|dikha)\b/i.test(lower)) || /ऑर्डर|आर्डर|बुकिंग/i.test(rawInput)) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
@@ -202,7 +212,7 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
-    if ((/\b(retailer|my store|shopkeeper|my shop|store dashboard)\b/i.test(lower) && /\b(open|go to|show|view)\b/i.test(lower)) || (/\b(open|go to|show|view)\b.*\b(dukaan|dukan|दुकान)\b/i.test(lower) && /\b(dashboard|workspace|store|shop)\b/i.test(lower))) {
+    if ((/\b(retailer|my store|shopkeeper|my shop|store dashboard|my dashboard)\b/i.test(lower) && /\b(open|go to|show|view)\b/i.test(lower)) || (/\b(open|go to|show|view)\b.*\b(dukaan|dukan|दुकान)\b/i.test(lower) && /\b(dashboard|workspace|store|shop)\b/i.test(lower))) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
