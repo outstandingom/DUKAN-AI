@@ -42,7 +42,7 @@ export class AuthService {
 
     return {
       user: data.user
-        ? { id: data.user.id, email: data.user.email, fullName: input.fullName || data.user.user_metadata?.full_name }
+        ? { id: data.user.id, email: data.user.email, fullName: input.fullName || data.user.user_metadata?.full_name, role }
         : null,
       session: data.session
         ? { accessToken: data.session.access_token, refreshToken: data.session.refresh_token, expiresAt: data.session.expires_at }
