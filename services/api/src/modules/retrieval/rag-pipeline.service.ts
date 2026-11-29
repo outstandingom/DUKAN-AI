@@ -14,6 +14,7 @@ export interface UiActionTrigger {
     | 'OPEN_NEARBY_SHOPS'
     | 'OPEN_SERVICES_TAB'
     | 'OPEN_CART_TAB'
+    | 'PREVIEW_ADD_TO_CART'
     | 'OPEN_ORDERS_TAB'
     | 'OPEN_RETAILER_TAB'
     | 'OPEN_INVENTORY_TAB'
@@ -60,7 +61,12 @@ export class RagPipelineService {
     userLocation?: GeoPoint
   ): Promise<RagResponse> {
     const retrieval = new CommerceRetrievalServiceImpl(store);
-    const structured = this.queryUnderstanding.extract(rawInput);
+    const addToCartCommand = /\b(add|put|include)\b.*\b(cart|basket)\b|\b(cart|basket)\b.*\b(add|put|include)\b|कार्ट में.*(डाल|जोड़)|cart mein.*add/i.test(rawInput);
+    const hindiCartMatch = rawInput.match(/(?:cart|कार्ट)\s+(?:mein|में)\s+(.+?)\s+(?:add|daal(?:o)?|dalo|jod(?:o)?|डालो|डाल|जोड़ो)/i);
+    const searchInput = hindiCartMatch?.[1]?.trim() || (addToCartCommand
+      ? rawInput.replace(/^(?:please\s+)?(?:add|put|include)\s+/i, '').replace(/\s+(?:to|in)\s+(?:my\s+)?(?:cart|basket)\b.*$/i, '').trim()
+      : rawInput);
+    const structured = this.queryUnderstanding.extract(searchInput || rawInput);
     const lower = rawInput.toLowerCase();
     const wantsBestDeal = /\b(best deal|best price|lowest price|cheapest|value for money|sasta|sabse sasta|kam daam|सबसे सस्ता|कम दाम|अच्छा सौदा)\b/i.test(rawInput);
 
@@ -255,11 +261,30 @@ export class RagPipelineService {
       knowledge = await retrieval.searchKnowledge({ rawQuery: rawInput, shopId, limit: 5 });
     } else if (structured.intent === 'hybrid_product_and_policy') {
       [products, knowledge] = await Promise.all([
-        retrieval.searchProducts({ rawQuery: rawInput, shopId, userLat: userLocation?.lat, userLng: userLocation?.lng, limit: 8 }),
+        retrieval.searchProducts({ rawQuery: searchInput || rawInput, shopId, userLat: userLocation?.lat, userLng: userLocation?.lng, limit: 8 }),
         retrieval.searchKnowledge({ rawQuery: rawInput, shopId, limit: 4 }),
       ]);
     } else {
       products = await retrieval.searchProducts({ rawQuery: rawInput, shopId, userLat: userLocation?.lat, userLng: userLocation?.lng, limit: 8 });
+    }
+
+    if (addToCartCommand) {
+      const purchasable = products.find((item) =>
+        item.inStock &&
+        item.price !== null &&
+        (item.verificationStatus === 'verified' || item.verificationStatus === 'call_verified')
+      );
+      if (!purchasable) {
+        return {
+          structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+          verificationStatus: 'unverified', lastUpdatedTimestamp: new Date().toISOString(),
+          products, knowledge, nearbyShops, services,
+          uiAction: { type: 'ANSWER_ONLY', targetRole: 'customer', targetTab: 'shop' },
+          answer: 'I could not find an in-stock, verified offer for that product, so I have not added anything to your cart. Try another product or shop.',
+          needsClarification: true, needsCallVerification: false, grounded: true,
+        };
+      }
+      products = [purchasable];
     }
 
     if (wantsBestDeal && products.length > 1) {
@@ -322,15 +347,20 @@ export class RagPipelineService {
         : fallbackAnswer;
 
     const uiAction: UiActionTrigger =
-      products.length > 0
-        ? { type: 'OPEN_PRODUCT_RESULTS', targetRole: 'customer', targetTab: 'shop', scrollToFeed: true }
+      addToCartCommand && products.length > 0
+        ? { type: 'PREVIEW_ADD_TO_CART', targetRole: 'customer', targetTab: 'cart' }
+        : products.length > 0
+          ? { type: 'OPEN_PRODUCT_RESULTS', targetRole: 'customer', targetTab: 'shop', scrollToFeed: true }
         : nearbyShops.length > 0
           ? { type: 'OPEN_NEARBY_SHOPS', targetRole: 'customer', targetTab: 'shop', scrollToFeed: true }
           : { type: 'ANSWER_ONLY', targetRole: 'customer', targetTab: 'shop', scrollToFeed: true };
 
     return {
       structuredQuery: structured, retrievedContent: contextBlocks.join('\n'), sourceDocumentIds, shopIds, relevanceScores,
-      verificationStatus, lastUpdatedTimestamp, products, knowledge, nearbyShops, services, uiAction, answer: finalAnswer,
+      verificationStatus, lastUpdatedTimestamp, products, knowledge, nearbyShops, services, uiAction,
+      answer: addToCartCommand && products[0]
+        ? 'I found ' + products[0].variantName + ' (' + products[0].packageSize + products[0].unit + ') at ' + products[0].shopName + ' for ₹' + products[0].price + '. Review the item and confirm before I add it to your cart.'
+        : finalAnswer,
       needsClarification: false, needsCallVerification: false, grounded: true,
     };
   }
