@@ -42,6 +42,27 @@ export function createBusinessesRouter(store: CommerceStore): Router {
     res.json({ business: biz, shop: shop ?? null, coordinates: { lat, lng } });
   });
 
+  // Demo inventory read model. Production must scope this route with requireAuth + requireRole
+  // and derive the business identity from the authenticated user.
+  router.get('/:id/inventory', (req, res) => {
+    const business = store.businesses.find((b) => b.id === req.params.id);
+    if (!business) return res.status(404).json({ error: 'Business not found' });
+    if (!business.linkedShopId) return res.status(404).json({ error: 'No linked shop inventory found' });
+    const shop = store.shops.find((s) => s.id === business.linkedShopId);
+    const inventory = store.inventory.filter((item) => item.shopId === business.linkedShopId).map((item) => {
+      const variant = store.variants.find((v) => v.id === item.variantId);
+      const product = variant ? store.products.find((v) => v.id === variant.productId) : undefined;
+      const brand = variant ? store.brands.find((v) => v.id === variant.brandId) : undefined;
+      const price = store.prices.find((v) => v.shopId === item.shopId && v.variantId === item.variantId);
+      if (!variant) return null;
+      return { id: item.id, variantId: variant.id, productName: product?.canonicalName ?? variant.variantName,
+        brandName: brand?.name ?? '', variantName: variant.variantName, packageSize: variant.packageSize,
+        unit: variant.unit, inStock: item.inStock, stockQuantity: item.stockQuantity, price: price?.price ?? null,
+        verificationStatus: item.verificationStatus, updatedAt: item.updatedAt };
+    }).filter((item) => item !== null);
+    res.json({ shopId: business.linkedShopId, shopName: shop?.name ?? business.name, inventory });
+  });
+
   // Wholesale catalog & MOQ management (Supplier role)
   router.get('/wholesale/catalog', (req, res) => {
     const q = String(req.query.q ?? '').toLowerCase().trim();
