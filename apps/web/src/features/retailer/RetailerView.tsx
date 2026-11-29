@@ -6,6 +6,12 @@ import { apiFetch } from '../../lib/api';
 import type { UiStrings } from '../../lib/i18n';
 import type { BusinessProfile, OrderRecord, WholesaleItem } from '../../types/api';
 
+interface InventoryItem {
+  id: string; variantId: string; productName: string; brandName: string; variantName: string;
+  packageSize: number; unit: string; inStock: boolean; stockQuantity: number | null;
+  price: number | null; verificationStatus: string; updatedAt: string;
+}
+
 const CAPABILITY_ROLES = [
   { id: 'retailer', label: 'Retailer', desc: 'Sell B2C to local customers' },
   { id: 'supplier', label: 'Supplier', desc: 'Supply bulk stock to shops' },
@@ -13,10 +19,11 @@ const CAPABILITY_ROLES = [
   { id: 'inventory_manager', label: 'Inventory', desc: 'Track stock & auto-reorder' },
 ];
 
-export function RetailerView({ strings }: { strings: UiStrings }) {
+export function RetailerView({ strings, inventoryFilter = 'all' }: { strings: UiStrings; inventoryFilter?: 'all' | 'low-stock' }) {
   const [business, setBusiness] = useState<BusinessProfile | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [wholesale, setWholesale] = useState<WholesaleItem[]>([]);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [storeLat, setStoreLat] = useState('23.2313');
   const [storeLng, setStoreLng] = useState('77.4326');
   const [notice, setNotice] = useState<string | null>(null);
@@ -27,9 +34,14 @@ export function RetailerView({ strings }: { strings: UiStrings }) {
       apiFetch<{ orders: OrderRecord[] }>('/api/orders'),
       apiFetch<{ items: WholesaleItem[] }>('/api/businesses/wholesale/catalog'),
     ]);
-    setBusiness(bRes.businesses.find((b) => b.id === 'biz-sharma') ?? bRes.businesses[0] ?? null);
+    const selectedBusiness = bRes.businesses.find((b) => b.id === 'biz-sharma') ?? bRes.businesses[0] ?? null;
+    setBusiness(selectedBusiness);
     setOrders(oRes.orders);
     setWholesale(wRes.items);
+    if (selectedBusiness) {
+      const inventoryRes = await apiFetch<{ inventory: InventoryItem[] }>(`/api/businesses/${selectedBusiness.id}/inventory`);
+      setInventory(inventoryRes.inventory);
+    }
   }
 
   useEffect(() => { void load(); }, []);
@@ -76,6 +88,8 @@ export function RetailerView({ strings }: { strings: UiStrings }) {
   }
 
   const pendingOrders = orders.filter((o) => o.status === 'confirmed').length;
+  const visibleInventory = inventoryFilter === 'low-stock' ? inventory.filter((item) => item.stockQuantity !== null && item.stockQuantity <= 10) : inventory;
+  const lowStockCount = inventory.filter((item) => item.stockQuantity !== null && item.stockQuantity <= 10).length;
 
   return (
     <>
@@ -160,6 +174,37 @@ export function RetailerView({ strings }: { strings: UiStrings }) {
           </Card>
         </>
       )}
+
+      <div className="sec-label" id="retailer-inventory">
+        <span>Inventory &amp; Stock</span>
+        <span>{inventoryFilter === 'low-stock' ? `${lowStockCount} Low Stock` : `${inventory.length} SKUs`}</span>
+      </div>
+      <Card>
+        <div className="row">
+          <div>
+            <div className="title">{inventoryFilter === 'low-stock' ? 'Low-stock items' : 'Current inventory'}</div>
+            <div className="sub">{business?.name ?? 'Retailer'} • stock and listed price from the connected demo store</div>
+          </div>
+          <Badge tone={lowStockCount > 0 ? 'warn' : 'ok'}>{lowStockCount} low</Badge>
+        </div>
+        {visibleInventory.length === 0 ? (
+          <div className="sub" style={{ padding: '12px 0' }}>{inventoryFilter === 'low-stock' ? 'No items with 10 or fewer units are currently recorded.' : 'No inventory records found.'}</div>
+        ) : visibleInventory.map((item) => {
+          const low = item.stockQuantity !== null && item.stockQuantity <= 10;
+          return (
+            <div key={item.id} className="row" style={{ padding: '10px 0', borderTop: '1px solid var(--line)', alignItems: 'center' }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div className="title">{item.brandName} {item.variantName} ({item.packageSize}{item.unit})</div>
+                <div className="sub">{item.stockQuantity === null ? 'Quantity not reported' : `${item.stockQuantity} units`} • {item.verificationStatus.replace('_', ' ')}</div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div className="price">{item.price === null ? 'Price N/A' : `₹${item.price}`}</div>
+                <Badge tone={!item.inStock || low ? 'warn' : 'ok'}>{!item.inStock ? 'Out of stock' : low ? 'Low stock' : 'In stock'}</Badge>
+              </div>
+            </div>
+          );
+        })}
+      </Card>
 
       <div className="sec-label">
         <span>Incoming Customer Orders</span>
