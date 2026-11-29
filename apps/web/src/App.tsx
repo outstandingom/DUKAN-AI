@@ -36,6 +36,7 @@ export function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [retailerInventoryFilter, setRetailerInventoryFilter] = useState<'all' | 'low-stock'>('all');
 
   const strings = getStrings(lang);
 
@@ -172,6 +173,12 @@ export function App() {
       if (isAdmin) setRole('admin');
       return;
     }
+    if (action.type === 'OPEN_INVENTORY_TAB') {
+      setRole('retailer');
+      setRetailerInventoryFilter(action.filterQuery === 'low-stock' ? 'low-stock' : 'all');
+      setTimeout(() => document.getElementById('retailer-inventory')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+      return;
+    }
     if (action.type === 'OPEN_RETAILER_TAB' || action.type === 'OPEN_SUPPLIER_TAB' || action.type === 'OPEN_COURIER_TAB') {
       setRole(action.targetRole);
       return;
@@ -272,7 +279,7 @@ export function App() {
         {role === 'customer' && customerTab === 'orders' && (
           <OrdersView orders={orders} bookings={bookings} strings={strings} />
         )}
-        {role === 'retailer' && <RetailerView strings={strings} />}
+        {role === 'retailer' && <RetailerView strings={strings} inventoryFilter={retailerInventoryFilter} />}
         {role === 'supplier' && <SupplierView strings={strings} />}
         {role === 'courier' && <CourierView strings={strings} />}
         {role === 'services' && (
