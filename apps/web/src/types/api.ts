@@ -22,6 +22,8 @@ export interface ProductMatch {
   deliveryAvailable: boolean;
   price: number | null;
   verificationStatus: 'verified' | 'call_verified' | 'stale' | 'unverified';
+  inStock: boolean;
+  stockQuantity?: number | null;
   requestedQuantity?: number;
   estimatedTotal?: number;
 }
@@ -50,6 +52,7 @@ export interface UiActionTrigger {
     | 'OPEN_NEARBY_SHOPS'
     | 'OPEN_SERVICES_TAB'
     | 'OPEN_CART_TAB'
+    | 'PREVIEW_ADD_TO_CART'
     | 'OPEN_ORDERS_TAB'
     | 'OPEN_RETAILER_TAB'
     | 'OPEN_INVENTORY_TAB'
