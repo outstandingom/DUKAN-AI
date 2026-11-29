@@ -14,6 +14,8 @@ const VOICE_PRESETS = [
   { label: '"I want 5 kg sugar"', phrase: 'I want 5 kg sugar' },
   { label: '"Shops near me"', phrase: 'Show nearby shops near me' },
   { label: '"2L Fortune tel"', phrase: 'Mujhe do litre Fortune ka tel chahiye' },
+  { label: '"Open my inventory"', phrase: 'Open my inventory' },
+  { label: '"Find best deal for rice"', phrase: 'Find the best deal for rice near me' },
   { label: '"Electrician near me"', phrase: 'electrician near me' },
 ];
 
