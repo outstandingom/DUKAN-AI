@@ -265,7 +265,7 @@ export class RagPipelineService {
         retrieval.searchKnowledge({ rawQuery: rawInput, shopId, limit: 4 }),
       ]);
     } else {
-      products = await retrieval.searchProducts({ rawQuery: rawInput, shopId, userLat: userLocation?.lat, userLng: userLocation?.lng, limit: 8 });
+      products = await retrieval.searchProducts({ rawQuery: searchInput || rawInput, shopId, userLat: userLocation?.lat, userLng: userLocation?.lng, limit: 8 });
     }
 
     if (addToCartCommand) {
