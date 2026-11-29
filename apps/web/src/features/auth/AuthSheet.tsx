@@ -61,7 +61,9 @@ export function AuthSheet({ open, user, onClose, onAuthenticated }: AuthSheetPro
       const errorMessage = (err as Error).message || 'Authentication request failed.';
       const friendlyMessage = /supabase is not configured/i.test(errorMessage)
         ? 'Login and registration are unavailable because backend Supabase settings are missing. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY) on the backend host, then redeploy.'
-        : errorMessage;
+        : /failed to fetch|network error/i.test(errorMessage)
+          ? 'Cannot reach the DUKAN-AI API. Check the backend deployment and VITE_API_BASE_URL, then try again.'
+          : errorMessage;
       setMessage({ text: friendlyMessage, ok: false });
     } finally {
       setIsSubmitting(false);
