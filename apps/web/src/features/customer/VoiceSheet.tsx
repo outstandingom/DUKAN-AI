@@ -16,6 +16,10 @@ const VOICE_PRESETS = [
   { label: '"2L Fortune tel"', phrase: 'Mujhe do litre Fortune ka tel chahiye' },
   { label: '"Open my inventory"', phrase: 'Open my inventory' },
   { label: '"Find best deal for rice"', phrase: 'Find the best deal for rice near me' },
+  { label: '"Open my cart"', phrase: 'Open my cart' },
+  { label: '"Show my recent orders"', phrase: 'Show my recent orders' },
+  { label: '"Show nearby shops"', phrase: 'Show nearby shops' },
+  { label: '"Open my shop dashboard"', phrase: 'Open my shop dashboard' },
   { label: '"Electrician near me"', phrase: 'electrician near me' },
 ];
 
