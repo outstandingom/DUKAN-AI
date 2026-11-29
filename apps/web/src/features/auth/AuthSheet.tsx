@@ -20,9 +20,24 @@ export function AuthSheet({ open, user, onClose, onAuthenticated }: AuthSheetPro
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit() {
     setMessage(null);
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setMessage({ text: 'Enter a valid email address.', ok: false });
+      return;
+    }
+    if (password.length < 6) {
+      setMessage({ text: 'Password must contain at least 6 characters.', ok: false });
+      return;
+    }
+    if (mode === 'register' && !fullName.trim()) {
+      setMessage({ text: 'Enter your full name to create an account.', ok: false });
+      return;
+    }
+    setIsSubmitting(true);
     try {
       const data = await apiFetch<{
         user: AuthUser | null;
@@ -30,7 +45,7 @@ export function AuthSheet({ open, user, onClose, onAuthenticated }: AuthSheetPro
         requiresEmailConfirmation?: boolean;
       }>(mode === 'login' ? '/api/auth/login' : '/api/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password, fullName, phoneNumber }),
+        body: JSON.stringify({ email: normalizedEmail, password, fullName: fullName.trim(), phoneNumber: phoneNumber.trim() }),
       });
 
       if (data.requiresEmailConfirmation) {
@@ -43,7 +58,13 @@ export function AuthSheet({ open, user, onClose, onAuthenticated }: AuthSheetPro
       onAuthenticated(data.user);
       onClose();
     } catch (err) {
-      setMessage({ text: (err as Error).message, ok: false });
+      const errorMessage = (err as Error).message || 'Authentication request failed.';
+      const friendlyMessage = /supabase is not configured/i.test(errorMessage)
+        ? 'Login and registration are unavailable because backend Supabase settings are missing. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY) on the backend host, then redeploy.'
+        : errorMessage;
+      setMessage({ text: friendlyMessage, ok: false });
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -91,8 +112,8 @@ export function AuthSheet({ open, user, onClose, onAuthenticated }: AuthSheetPro
               {message.text}
             </div>
           )}
-          <Button variant="primary" onClick={handleSubmit}>
-            {mode === 'login' ? 'Sign In' : 'Create Account'}
+          <Button variant="primary" onClick={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? 'Please wait…' : mode === 'login' ? 'Sign In' : 'Create Account'}
           </Button>
         </>
       )}
