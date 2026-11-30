@@ -6,12 +6,47 @@
 -- ============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS unaccent;
 
 -- ----------------------------------------------------------------------------
--- 1. EXTEND EXISTING TABLES IF NOT ALREADY PRESENT
+-- 1. EXTEND EXISTING TABLES & GEOSPATIAL COLUMNS IF NOT ALREADY PRESENT
 -- ----------------------------------------------------------------------------
-ALTER TABLE IF EXISTS orders ADD COLUMN IF NOT EXISTS delivery_partner TEXT DEFAULT 'store_fleet';
-ALTER TABLE IF EXISTS orders ADD COLUMN IF NOT EXISTS delivery_fee NUMERIC(10, 2) DEFAULT 0.00;
+DO $$
+BEGIN
+  -- shops: add geom if missing
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns WHERE table_name = 'shops' AND column_name = 'geom'
+  ) THEN
+    ALTER TABLE shops ADD COLUMN geom GEOGRAPHY(Point, 4326);
+  END IF;
+
+  -- customers: add geom if missing
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns WHERE table_name = 'customers' AND column_name = 'geom'
+  ) THEN
+    ALTER TABLE customers ADD COLUMN geom GEOGRAPHY(Point, 4326);
+  END IF;
+
+  -- courier_partners: add lat, lng, geom if missing
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns WHERE table_name = 'courier_partners' AND column_name = 'lat'
+  ) THEN
+    ALTER TABLE courier_partners ADD COLUMN lat DOUBLE PRECISION DEFAULT 23.2156;
+    ALTER TABLE courier_partners ADD COLUMN lng DOUBLE PRECISION DEFAULT 77.4305;
+    ALTER TABLE courier_partners ADD COLUMN geom GEOGRAPHY(Point, 4326);
+  END IF;
+
+  -- orders: add delivery partner & fee if missing
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns WHERE table_name = 'orders' AND column_name = 'delivery_partner'
+  ) THEN
+    ALTER TABLE orders ADD COLUMN delivery_partner TEXT DEFAULT 'store_fleet';
+    ALTER TABLE orders ADD COLUMN delivery_fee NUMERIC(10, 2) DEFAULT 0.00;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS shop_staff_members (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -407,3 +442,205 @@ FROM (VALUES
 WHERE NOT EXISTS (
   SELECT 1 FROM platform_commissions pc WHERE pc.vertical = v.vertical
 );
+
+-- ----------------------------------------------------------------------------
+-- 17. POSTGIS GEOMETRY SYNC & SPATIAL SEARCH FUNCTIONS
+-- ----------------------------------------------------------------------------
+
+-- Function 1: Synchronize Lat/Lng to PostGIS Geography Point
+CREATE OR REPLACE FUNCTION sync_lat_lng_to_geom()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.lat IS NOT NULL AND NEW.lng IS NOT NULL THEN
+    NEW.geom := ST_SetSRID(ST_MakePoint(NEW.lng, NEW.lat), 4326)::geography;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Attach geometry sync trigger to shops
+DROP TRIGGER IF EXISTS trg_sync_shop_geom ON shops;
+CREATE TRIGGER trg_sync_shop_geom
+BEFORE INSERT OR UPDATE OF lat, lng ON shops
+FOR EACH ROW EXECUTE FUNCTION sync_lat_lng_to_geom();
+
+-- Attach geometry sync trigger to customers
+DROP TRIGGER IF EXISTS trg_sync_customer_geom ON customers;
+CREATE TRIGGER trg_sync_customer_geom
+BEFORE INSERT OR UPDATE OF lat, lng ON customers
+FOR EACH ROW EXECUTE FUNCTION sync_lat_lng_to_geom();
+
+-- Populate existing rows geom if null
+UPDATE shops SET geom = ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography WHERE geom IS NULL AND lat IS NOT NULL AND lng IS NOT NULL;
+UPDATE customers SET geom = ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography WHERE geom IS NULL AND lat IS NOT NULL AND lng IS NOT NULL;
+UPDATE courier_partners SET geom = ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography WHERE geom IS NULL AND lat IS NOT NULL AND lng IS NOT NULL;
+
+-- Function 2: Find Nearby Verified Shops with PostGIS
+CREATE OR REPLACE FUNCTION find_nearby_shops_postgis(
+  p_user_lat DOUBLE PRECISION,
+  p_user_lng DOUBLE PRECISION,
+  p_radius_km DOUBLE PRECISION DEFAULT 10.0
+)
+RETURNS TABLE (
+  shop_id UUID,
+  shop_name TEXT,
+  locality TEXT,
+  address TEXT,
+  phone_number TEXT,
+  distance_km DOUBLE PRECISION,
+  is_active BOOLEAN,
+  delivery_available BOOLEAN,
+  free_delivery_min_order NUMERIC
+) AS $$
+DECLARE
+  v_user_geom GEOGRAPHY;
+BEGIN
+  v_user_geom := ST_SetSRID(ST_MakePoint(p_user_lng, p_user_lat), 4326)::geography;
+
+  RETURN QUERY
+  SELECT
+    s.id AS shop_id,
+    s.name AS shop_name,
+    s.locality,
+    s.address,
+    s.phone_number,
+    ROUND((ST_Distance(s.geom, v_user_geom) / 1000.0)::numeric, 2)::double precision AS distance_km,
+    s.is_active,
+    s.delivery_available,
+    s.free_delivery_min_order
+  FROM shops s
+  WHERE s.is_active = TRUE
+    AND ST_DWithin(s.geom, v_user_geom, p_radius_km * 1000.0)
+  ORDER BY ST_Distance(s.geom, v_user_geom) ASC;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+-- Function 3: Find Lowest Cost Deal across Nearby Stores
+CREATE OR REPLACE FUNCTION find_lowest_cost_deal(
+  p_product_query TEXT,
+  p_user_lat DOUBLE PRECISION DEFAULT 23.2156,
+  p_user_lng DOUBLE PRECISION DEFAULT 77.4305,
+  p_radius_km DOUBLE PRECISION DEFAULT 10.0
+)
+RETURNS TABLE (
+  variant_id UUID,
+  variant_name TEXT,
+  package_size NUMERIC,
+  unit TEXT,
+  price NUMERIC,
+  shop_id UUID,
+  shop_name TEXT,
+  distance_km DOUBLE PRECISION,
+  in_stock BOOLEAN,
+  verification_status TEXT
+) AS $$
+DECLARE
+  v_user_geom GEOGRAPHY;
+BEGIN
+  v_user_geom := ST_SetSRID(ST_MakePoint(p_user_lng, p_user_lat), 4326)::geography;
+
+  RETURN QUERY
+  SELECT
+    pv.id AS variant_id,
+    pv.variant_name,
+    pv.package_size,
+    pv.unit,
+    si.price,
+    s.id AS shop_id,
+    s.name AS shop_name,
+    ROUND((ST_Distance(s.geom, v_user_geom) / 1000.0)::numeric, 2)::double precision AS distance_km,
+    si.in_stock,
+    si.verification_status
+  FROM product_variants pv
+  JOIN products p ON pv.product_id = p.id
+  JOIN shop_inventory si ON pv.id = si.variant_id
+  JOIN shops s ON si.shop_id = s.id
+  WHERE s.is_active = TRUE
+    AND si.in_stock = TRUE
+    AND si.price IS NOT NULL
+    AND (
+      pv.variant_name ILIKE '%' || p_product_query || '%'
+      OR p.canonical_name ILIKE '%' || p_product_query || '%'
+    )
+    AND ST_DWithin(s.geom, v_user_geom, p_radius_km * 1000.0)
+  ORDER BY si.price ASC, ST_Distance(s.geom, v_user_geom) ASC
+  LIMIT 5;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+-- ----------------------------------------------------------------------------
+-- 18. BUSINESS LOGIC TRIGGERS FOR SUPPLIERS & LOGISTICS
+-- ----------------------------------------------------------------------------
+
+-- Trigger Function 1: Auto-Dispatch B2B Procurement to Courier Fleet
+CREATE OR REPLACE FUNCTION trg_b2b_procurement_dispatch_fn()
+RETURNS TRIGGER AS $$
+DECLARE
+  v_supplier_name TEXT;
+  v_buyer_name TEXT;
+BEGIN
+  -- When status changes to 'dispatched', auto-create a delivery assignment
+  IF NEW.status = 'dispatched' AND OLD.status != 'dispatched' THEN
+    SELECT name INTO v_supplier_name FROM businesses WHERE id = NEW.supplier_business_id;
+    SELECT name INTO v_buyer_name FROM businesses WHERE id = NEW.buyer_business_id;
+
+    INSERT INTO delivery_assignments (
+      assignment_code,
+      source_type,
+      source_id,
+      pickup_address,
+      dropoff_address,
+      payout_inr,
+      status
+    ) VALUES (
+      'DEL-B2B-' || SUBSTRING(NEW.id::text, 1, 8),
+      'b2b_procurement',
+      NEW.id,
+      COALESCE(v_supplier_name, 'Supplier Depot') || ', Bhopal',
+      COALESCE(v_buyer_name, 'Retail Shop') || ', Bhopal',
+      120.00,
+      'open'
+    ) ON CONFLICT (assignment_code) DO NOTHING;
+
+    -- Automatically reduce warehouse stock in wholesale_catalog_prices
+    UPDATE wholesale_catalog_prices wcp
+    SET warehouse_stock = GREATEST(0, wcp.warehouse_stock - bpi.quantity),
+        updated_at = NOW()
+    FROM b2b_procurement_items bpi
+    WHERE bpi.procurement_id = NEW.id
+      AND wcp.supplier_business_id = NEW.supplier_business_id
+      AND wcp.variant_id = bpi.variant_id;
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_b2b_dispatch_logistics ON b2b_procurement_requests;
+CREATE TRIGGER trg_b2b_dispatch_logistics
+AFTER UPDATE OF status ON b2b_procurement_requests
+FOR EACH ROW EXECUTE FUNCTION trg_b2b_procurement_dispatch_fn();
+
+-- Trigger Function 2: Auto-Deduct Retail Shop Stock on Confirmed B2C Order
+CREATE OR REPLACE FUNCTION trg_b2c_order_stock_deduct_fn()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.status = 'confirmed' AND (OLD.status IS NULL OR OLD.status != 'confirmed') THEN
+    UPDATE shop_inventory si
+    SET stock_quantity = GREATEST(0, COALESCE(si.stock_quantity, 10) - oi.quantity),
+        in_stock = (GREATEST(0, COALESCE(si.stock_quantity, 10) - oi.quantity) > 0),
+        updated_at = NOW()
+    FROM order_items oi
+    WHERE oi.order_id = NEW.id
+      AND si.shop_id = NEW.shop_id
+      AND si.variant_id = oi.variant_id;
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_b2c_order_stock ON orders;
+CREATE TRIGGER trg_b2c_order_stock
+AFTER INSERT OR UPDATE OF status ON orders
+FOR EACH ROW EXECUTE FUNCTION trg_b2c_order_stock_deduct_fn();
