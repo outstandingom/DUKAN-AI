@@ -73,11 +73,19 @@ export function VoiceSheet({ open, hindi, onClose, onProcessVoice }: VoiceSheetP
     };
     rec.onerror = (ev) => {
       setListening(false);
-      setMicError(`Mic error (${ev.error}). Type your request below.`);
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        setMicError('Microphone permission blocked. Please allow mic access in your browser or type/tap below.');
+      } else if (ev.error === 'network') {
+        setMicError('Browser voice recognition service offline. Type or tap a preset command below.');
+      } else if (ev.error === 'no-speech') {
+        setMicError('No speech detected. Please speak clearly into your mic, or type below.');
+      } else {
+        setMicError(`Mic error (${ev.error}). Type your request or select a preset below.`);
+      }
     };
     rec.onend = () => {
       setListening(false);
-      const spoken = finalHeardRef.current.trim();
+      const spoken = (finalHeardRef.current || transcript).trim();
       if (spoken) {
         void submitPhrase(spoken);
       }
