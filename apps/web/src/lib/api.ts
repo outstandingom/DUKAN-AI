@@ -42,11 +42,13 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
   }
 
   const targetUrl = url.startsWith('http') ? url : `${API_BASE}${url}`;
+  const fallbackUrl = url.startsWith('http') ? url : (API_BASE ? url : `${RENDER_BACKEND_URL}${url}`);
 
   let lastError: Error = new Error('Network error');
   for (let attempt = 0; attempt < 2; attempt++) {
+    const fetchUrl = attempt === 0 ? targetUrl : fallbackUrl;
     try {
-      const res = await fetch(targetUrl, { ...options, headers });
+      const res = await fetch(fetchUrl, { ...options, headers });
       const rawText = await res.text();
       let data: Record<string, unknown> = {};
       try {

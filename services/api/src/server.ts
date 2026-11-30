@@ -30,10 +30,26 @@ export function createApp() {
 
   // CORS for Vercel frontend -> Render backend cross-origin calls
   app.use((req, res, next) => {
-    const allowedOrigin = process.env.CORS_ORIGIN?.trim() || '*';
-    res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+    const origin = req.headers.origin;
+    const configuredOrigin = process.env.CORS_ORIGIN?.trim().replace(/\/+$/, '');
+
+    let allowed = '*';
+    if (origin) {
+      // Strip trailing slash if present on incoming origin
+      const cleanOrigin = origin.replace(/\/+$/, '');
+      if (!configuredOrigin || configuredOrigin === '*' || cleanOrigin === configuredOrigin || cleanOrigin.endsWith('.vercel.app') || cleanOrigin.includes('localhost')) {
+        allowed = cleanOrigin;
+      } else {
+        allowed = configuredOrigin;
+      }
+    } else if (configuredOrigin) {
+      allowed = configuredOrigin;
+    }
+
+    res.setHeader('Access-Control-Allow-Origin', allowed);
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
     if (req.method === 'OPTIONS') {
       return res.sendStatus(204);
     }
