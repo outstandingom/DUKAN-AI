@@ -443,4 +443,91 @@ export class CommerceStore {
 
     return { product, variant, price, stockQuantity: qty };
   }
+
+  registerRetailShop(input: {
+    retailerName: string;
+    shopName: string;
+    locality: string;
+    address?: string;
+    lat: number;
+    lng: number;
+    phoneNumber?: string;
+  }): Shop {
+    const shopId = `shop-${Date.now().toString().slice(-6)}`;
+    const retId = `ret-${Date.now().toString().slice(-6)}`;
+    const shop: Shop = {
+      id: shopId,
+      retailerId: retId,
+      name: input.shopName || `${input.retailerName}'s Store`,
+      city: 'Bhopal',
+      locality: input.locality || 'Arera Colony',
+      address: input.address || `${input.locality || 'Arera Colony'}, Bhopal, MP`,
+      lat: Number(input.lat) || 23.2156,
+      lng: Number(input.lng) || 77.4305,
+      distanceKm: 0.5,
+      isActive: true,
+      deliveryAvailable: true,
+      pickupAvailable: true,
+      freeDeliveryMinOrder: 200,
+      estimatedDeliveryMins: 20,
+      openingHours: '08:00-22:00',
+    };
+    this.shops.unshift(shop);
+    this.businesses.unshift({
+      id: `biz-${Date.now().toString().slice(-6)}`,
+      name: shop.name,
+      city: 'Bhopal',
+      locality: shop.locality,
+      verificationStatus: 'verified',
+      roles: ['retailer', 'inventory_manager'],
+      linkedShopId: shopId,
+    });
+    return shop;
+  }
+
+  registerCourier(input: {
+    name: string;
+    vehicleType?: 'bike' | 'e-scooter' | 'van';
+    city?: string;
+    lat?: number;
+    lng?: number;
+  }): CourierPartner {
+    const courier: CourierPartner = {
+      id: `cour-${Date.now().toString().slice(-6)}`,
+      partnerType: 'independent',
+      providerName: 'internal',
+      displayName: `${input.name} (Active Rider)`,
+      vehicleType: input.vehicleType || 'bike',
+      city: input.city || 'Bhopal',
+      isAvailable: true,
+      totalEarningsInr: 0,
+    };
+    this.courierPartners.unshift(courier);
+    return courier;
+  }
+
+  registerService(input: {
+    providerName: string;
+    category: 'electrician' | 'plumber' | 'mechanic' | 'salon' | 'ac_repair' | 'cleaning';
+    title?: string;
+    locality?: string;
+    baseVisitFee?: number;
+    lat?: number;
+    lng?: number;
+  }): ServiceOffering {
+    const srv: ServiceOffering = {
+      id: `srv-${Date.now().toString().slice(-6)}`,
+      providerBusinessId: `biz-${Date.now().toString().slice(-6)}`,
+      providerName: input.providerName,
+      category: input.category,
+      title: input.title || `${input.providerName} - ${input.category.replace('_', ' ').toUpperCase()} Services`,
+      locality: input.locality || 'Bhopal',
+      distanceKm: 0.5,
+      baseVisitFee: input.baseVisitFee || 199,
+      availableToday: true,
+      verificationStatus: 'verified',
+    };
+    this.serviceOfferings.unshift(srv);
+    return srv;
+  }
 }

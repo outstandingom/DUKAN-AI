@@ -109,7 +109,12 @@ export function App() {
     void apiFetch('/ping').catch(() => undefined);
     if (getStoredToken()) {
       apiFetch<{ user: AuthUser }>('/api/auth/me')
-        .then((d) => setUser(d.user))
+        .then((d) => {
+          setUser(d.user);
+          if (d.user?.role && d.user.role !== 'customer') {
+            setRole(d.user.role as RoleMode);
+          }
+        })
         .catch(() => setStoredToken(null));
     }
     requestUserGps();
@@ -469,7 +474,21 @@ export function App() {
         open={authOpen}
         user={user}
         onClose={() => setAuthOpen(false)}
-        onAuthenticated={setUser}
+        onAuthenticated={(u) => {
+          setUser(u);
+          if (u?.role) {
+            const r = u.role as RoleMode;
+            setRole(r);
+            if (r === 'customer') setCustomerTab('shop');
+            if (r === 'retailer') setRetailerSection('overview');
+            setCartNotice(`Welcome ${u.fullName}! Switched to ${String(u.role).toUpperCase()} workspace.`);
+            setTimeout(() => setCartNotice(null), 3500);
+          }
+        }}
+        onSwitchWorkspace={(r) => {
+          setRole(r);
+          setAuthOpen(false);
+        }}
       />
 
       <LanguageSheet

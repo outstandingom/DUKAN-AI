@@ -88,7 +88,7 @@ export function createApp() {
 
   // 12-Module Multi-Sided City Commerce API
   app.use('/api', createHealthRouter(store));
-  app.use('/api/auth', createAuthRouter());
+  app.use('/api/auth', createAuthRouter(store));
   app.use('/api', createRetrievalRouter(store));
   app.use('/api/voice', createVoiceRouter(store));
   app.use('/api/orders', createOrdersRouter(store));

@@ -1,7 +1,8 @@
 import { Router } from 'express';
+import type { CommerceStore } from '../../db/store.ts';
 import { AuthService, extractBearerToken } from './auth.service.ts';
 
-export function createAuthRouter(authService = new AuthService()): Router {
+export function createAuthRouter(store?: CommerceStore, authService = new AuthService(store)): Router {
   const router = Router();
 
   router.post('/register', async (req, res) => {
@@ -17,6 +18,14 @@ export function createAuthRouter(authService = new AuthService()): Router {
         fullName: String(req.body?.fullName ?? '').trim(),
         phoneNumber: String(req.body?.phoneNumber ?? '').trim(),
         role: req.body?.role,
+        shopName: req.body?.shopName ? String(req.body.shopName).trim() : undefined,
+        locality: req.body?.locality ? String(req.body.locality).trim() : undefined,
+        address: req.body?.address ? String(req.body.address).trim() : undefined,
+        lat: req.body?.lat !== undefined ? Number(req.body.lat) : undefined,
+        lng: req.body?.lng !== undefined ? Number(req.body.lng) : undefined,
+        vehicleType: req.body?.vehicleType,
+        serviceCategory: req.body?.serviceCategory,
+        baseVisitFee: req.body?.baseVisitFee !== undefined ? Number(req.body.baseVisitFee) : undefined,
       });
       res.status(201).json(result);
     } catch (err) {

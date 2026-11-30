@@ -5,7 +5,15 @@ export interface AuthUser {
   id: string;
   email: string;
   fullName: string;
-  role: string;
+  role: RoleMode | string;
+  phoneNumber?: string;
+  shopName?: string;
+  locality?: string;
+  address?: string;
+  lat?: number;
+  lng?: number;
+  vehicleType?: string;
+  serviceCategory?: string;
 }
 
 export interface ProductMatch {
