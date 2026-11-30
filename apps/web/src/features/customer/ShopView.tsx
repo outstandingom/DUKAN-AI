@@ -5,7 +5,8 @@ import { Card } from '../../components/ui/Card';
 import { FeedPostCard } from '../../components/ui/FeedPostCard';
 import { SearchBar } from '../../components/ui/SearchBar';
 import type { UiStrings } from '../../lib/i18n';
-import type { NearbyShop, ProductMatch, RetrievedKnowledge } from '../../types/api';
+import type { NearbyShop, ProductMatch, RetrievedKnowledge, ShopBasketComparison } from '../../types/api';
+import { MonthlyBasketView } from './MonthlyBasketView';
 
 interface ShopViewProps {
   query: string;
@@ -13,10 +14,13 @@ interface ShopViewProps {
   products: ProductMatch[];
   knowledge: RetrievedKnowledge[];
   nearbyShops: NearbyShop[];
+  monthlyBaskets?: ShopBasketComparison[] | null;
   answer: string;
   onQueryChange: (q: string) => void;
   onSearch: (q: string, shopId?: string) => void;
   onAddToCart: (p: ProductMatch) => void;
+  onBuyAllFromShop?: (basket: ShopBasketComparison) => void;
+  onCloseMonthlyBaskets?: () => void;
   onOpenVoice: () => void;
   onOpenOrders: () => void;
   onOpenServices: (query?: string) => void;
@@ -37,16 +41,21 @@ export function ShopView({
   products,
   knowledge,
   nearbyShops,
+  monthlyBaskets,
   answer,
   onQueryChange,
   onSearch,
   onAddToCart,
+  onBuyAllFromShop,
+  onCloseMonthlyBaskets,
   onOpenVoice,
   onOpenOrders,
   onOpenServices,
   onOpenWholesale,
 }: ShopViewProps) {
   const [activeDept, setActiveDept] = useState('kirana');
+  const [rationInput, setRationInput] = useState('5kg atta, 5kg sugar, 2L fortune oil, 1kg toor dal');
+  const [showRationPlanner, setShowRationPlanner] = useState(false);
 
   return (
     <>
@@ -94,6 +103,88 @@ export function ShopView({
         </div>
         <span className="material-symbols-rounded" style={{ color: 'var(--muted)' }}>chevron_right</span>
       </button>
+
+      {/* Monthly Ration / महीने का राशन Planner Card */}
+      <div style={{ marginBottom: 12 }}>
+        <button
+          className="action-card-light"
+          style={{ width: '100%', border: '1px solid #CBD5E1', background: '#F8FAFC' }}
+          onClick={() => setShowRationPlanner(!showRationPlanner)}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className="shop-avatar" style={{ background: '#FEF3C7', color: '#D97706' }}>
+              <span className="material-symbols-rounded">inventory_2</span>
+            </div>
+            <div style={{ textAlign: 'left' }}>
+              <div className="title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                महीने का राशन • Monthly Grocery List
+                <Badge tone="ok" style={{ fontSize: '0.68rem', padding: '1px 6px' }}>Compare Stores</Badge>
+              </div>
+              <div className="sub">Compare stock and prices across Gupta Kirana, Sharma & Patel</div>
+            </div>
+          </div>
+          <span className="material-symbols-rounded" style={{ color: 'var(--muted)' }}>
+            {showRationPlanner ? 'expand_less' : 'expand_more'}
+          </span>
+        </button>
+
+        {showRationPlanner && (
+          <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '0 0 12px 12px', padding: 12, marginTop: -4 }}>
+            <div style={{ fontSize: '0.8rem', fontWeight: 600, marginBottom: 6, color: '#334155' }}>
+              Enter or speak items (comma separated):
+            </div>
+            <textarea
+              value={rationInput}
+              onChange={(e) => setRationInput(e.target.value)}
+              rows={2}
+              style={{
+                width: '100%',
+                borderRadius: 8,
+                border: '1px solid var(--line)',
+                padding: '8px 10px',
+                fontSize: '0.85rem',
+                fontFamily: 'inherit',
+                resize: 'none',
+                boxSizing: 'border-box',
+                outline: 'none',
+              }}
+              placeholder="e.g. 5kg atta, 5kg sugar, 2L fortune oil, 1kg toor dal"
+            />
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <Button
+                variant="primary"
+                icon="compare_arrows"
+                style={{ flex: 1, justifyContent: 'center' }}
+                onClick={() => {
+                  onQueryChange(rationInput);
+                  onSearch(rationInput);
+                }}
+              >
+                Compare Nearby Shops (दुकानों की तुलना करें)
+              </Button>
+              <Button
+                variant="outline"
+                icon="mic"
+                onClick={onOpenVoice}
+                title="Speak ration list"
+              >
+                Speak
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Render comparison when monthlyBaskets is available */}
+      {monthlyBaskets && monthlyBaskets.length > 0 && (
+        <MonthlyBasketView
+          baskets={monthlyBaskets}
+          strings={strings}
+          onBuyAllFromShop={onBuyAllFromShop || (() => {})}
+          onClose={onCloseMonthlyBaskets}
+        />
+      )}
+
 
       <div className="sec-label">
         <span>{strings.cityCategories}</span>

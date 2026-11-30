@@ -1,5 +1,5 @@
 import type { CommerceStore } from '../../db/store.ts';
-import type { ServiceOffering, Shop, VerificationStatus } from '../../types/domain.ts';
+import type { ServiceOffering, Shop, ShopBasketComparison, ShopBasketItem, VerificationStatus } from '../../types/domain.ts';
 import type { ProductMatch, RetrievedKnowledge } from './commerce-retrieval.interface.ts';
 import { CommerceRetrievalServiceImpl } from './commerce-retrieval.service.ts';
 import { GeminiService } from './gemini.service.ts';
@@ -15,6 +15,9 @@ export interface UiActionTrigger {
     | 'OPEN_SERVICES_TAB'
     | 'OPEN_CART_TAB'
     | 'PREVIEW_ADD_TO_CART'
+    | 'ADD_TO_CART_DIRECT'
+    | 'ADD_ALL_TO_CART'
+    | 'OPEN_MONTHLY_BASKET'
     | 'OPEN_ORDERS_TAB'
     | 'OPEN_RETAILER_TAB'
     | 'OPEN_INVENTORY_TAB'
@@ -46,6 +49,7 @@ export interface RagResponse {
   knowledge: RetrievedKnowledge[];
   nearbyShops: Shop[];
   services: ServiceOffering[];
+  monthlyBaskets?: ShopBasketComparison[];
   uiAction: UiActionTrigger;
   answer: string;
   needsClarification: boolean;
@@ -94,6 +98,259 @@ export class RagPipelineService {
     let knowledge: RetrievedKnowledge[] = [];
     let nearbyShops: Shop[] = [];
     let services: ServiceOffering[] = [];
+
+    const findTargetShop = (input: string, shops: Shop[]): Shop | undefined => {
+      const l = input.toLowerCase();
+      for (const s of shops) {
+        const sName = s.name.toLowerCase();
+        const loc = s.locality.toLowerCase();
+        const key = sName.split(' ')[0];
+        if (l.includes(sName) || (key.length >= 4 && l.includes(key)) || l.includes(loc)) {
+          return s;
+        }
+      }
+      return undefined;
+    };
+
+    // 1. Bulk buy all items from a specific shop
+    const isBuyAllFromShop =
+      (/\b(buy all|add all|all products|all items|saare product|saari cheezein|pura rashan|poora ration|sab khareedo|sab le lo)\b/i.test(lower) ||
+        (/\b(buy|khareed|le lo|order)\b/i.test(lower) && /\b(all|saare|sab|poora)\b/i.test(lower))) &&
+      Boolean(findTargetShop(rawInput, store.shops) || shopId);
+
+    if (isBuyAllFromShop) {
+      const targetShop = findTargetShop(rawInput, store.shops) || (shopId ? store.shops.find((s) => s.id === shopId) : store.shops[0])!;
+      const availableVariants: ProductMatch[] = [];
+      for (const v of store.variants) {
+        const inv = store.inventory.find((i) => i.shopId === targetShop.id && i.variantId === v.id);
+        const prc = store.prices.find((p) => p.shopId === targetShop.id && p.variantId === v.id);
+        const prod = store.products.find((p) => p.id === v.productId);
+        const brand = store.brands.find((b) => b.id === v.brandId);
+        if (inv?.inStock && prc?.price) {
+          availableVariants.push({
+            variantId: v.id,
+            productId: v.productId,
+            canonicalName: prod?.canonicalName ?? v.variantName,
+            brandName: brand?.name ?? '',
+            variantName: v.variantName,
+            packageSize: v.packageSize,
+            unit: v.unit,
+            shopId: targetShop.id,
+            shopName: targetShop.name,
+            distanceKm: userLocation ? haversineDistanceKm(userLocation, { lat: targetShop.lat, lng: targetShop.lng }) : targetShop.distanceKm,
+            deliveryAvailable: targetShop.deliveryAvailable,
+            freeDeliveryMinOrder: targetShop.freeDeliveryMinOrder,
+            estimatedDeliveryMins: targetShop.estimatedDeliveryMins,
+            openingHours: targetShop.openingHours,
+            price: prc.price,
+            inStock: true,
+            stockQuantity: inv.stockQuantity,
+            verificationStatus: inv.verificationStatus,
+            lastUpdatedAt: inv.updatedAt,
+            rrfScore: 1.0,
+            matchReasons: ['Target shop bulk buy'],
+          });
+        }
+      }
+
+      const totalAmount = availableVariants.reduce((sum, item) => sum + (item.price ?? 0), 0);
+      return {
+        structuredQuery: structured,
+        retrievedContent: `[BASKET] Added ${availableVariants.length} items from ${targetShop.name} — Total ₹${totalAmount}`,
+        sourceDocumentIds: [],
+        shopIds: [targetShop.id],
+        relevanceScores: availableVariants.map(() => 1.0),
+        verificationStatus: 'verified',
+        lastUpdatedTimestamp: new Date().toISOString(),
+        products: availableVariants,
+        knowledge: [],
+        nearbyShops: [targetShop],
+        services: [],
+        uiAction: { type: 'ADD_ALL_TO_CART', targetRole: 'customer', targetTab: 'cart' },
+        answer: `Added all ${availableVariants.length} available items from ${targetShop.name} to your cart! Basket total is ₹${totalAmount}. Choose your delivery partner (Rapido, Shadowfax, Porter, Store Express) to complete your order.`,
+        needsClarification: false,
+        needsCallVerification: false,
+        grounded: true,
+      };
+    }
+
+    // 2. Buy specific item directly from a target shop ("Buy 5 kg sugar from Gupta Kirana")
+    const targetShopForDirect = findTargetShop(rawInput, store.shops);
+    const isBuySpecific = Boolean(
+      targetShopForDirect &&
+      !isBuyAllFromShop &&
+      (/\b(buy|purchase|order|khareed|khareedo|le lo|add|daalo|jodo)\b/i.test(lower) ||
+        /\bfrom\s+[a-z]+/i.test(lower) ||
+        /\bse\s+(?:buy|khareed|le lo|add|order|chahiye)/i.test(lower))
+    );
+
+    if (isBuySpecific && targetShopForDirect) {
+      const shopNamePattern = new RegExp(`\\b(${targetShopForDirect.name}|${targetShopForDirect.locality}|gupta|sharma|patel)\\b`, 'gi');
+      let cleanProduct = rawInput
+        .replace(shopNamePattern, '')
+        .replace(/\b(from|se|ke yahan se|ke pass se)\b/gi, '')
+        .replace(/\b(buy|purchase|order|khareed|khareedo|le lo|please|chahiye|add|daal do|to my cart|cart mein|in cart|cart)\b/gi, '')
+        .trim();
+      if (!cleanProduct) cleanProduct = searchInput || rawInput;
+
+      const shopProducts = await retrieval.searchProducts({
+        rawQuery: cleanProduct,
+        shopId: targetShopForDirect.id,
+        userLat: userLocation?.lat,
+        userLng: userLocation?.lng,
+        limit: 5,
+      });
+
+      const directMatch = shopProducts.find((p) => p.shopId === targetShopForDirect.id && p.inStock && p.price !== null);
+
+      if (directMatch) {
+        return {
+          structuredQuery: structured,
+          retrievedContent: `[PRODUCT] ${directMatch.variantName} at ${targetShopForDirect.name} — ₹${directMatch.price}`,
+          sourceDocumentIds: [],
+          shopIds: [targetShopForDirect.id],
+          relevanceScores: [1.0],
+          verificationStatus: directMatch.verificationStatus,
+          lastUpdatedTimestamp: new Date().toISOString(),
+          products: [directMatch],
+          knowledge: [],
+          nearbyShops: [targetShopForDirect],
+          services: [],
+          uiAction: { type: 'ADD_TO_CART_DIRECT', targetRole: 'customer', targetTab: 'cart' },
+          answer: `Added ${directMatch.variantName} (${directMatch.packageSize}${directMatch.unit}) from ${targetShopForDirect.name} (₹${directMatch.price}) directly to your cart.`,
+          needsClarification: false,
+          needsCallVerification: false,
+          grounded: true,
+        };
+      } else {
+        const altOffers = await retrieval.searchProducts({ rawQuery: cleanProduct, limit: 3 });
+        const inStockAlt = altOffers.find((p) => p.inStock && p.price !== null);
+        return {
+          structuredQuery: structured,
+          retrievedContent: '',
+          sourceDocumentIds: [],
+          shopIds: inStockAlt ? [inStockAlt.shopId] : [],
+          relevanceScores: [],
+          verificationStatus: inStockAlt?.verificationStatus ?? 'unverified',
+          lastUpdatedTimestamp: new Date().toISOString(),
+          products: altOffers,
+          knowledge: [],
+          nearbyShops: [targetShopForDirect],
+          services: [],
+          uiAction: { type: 'OPEN_PRODUCT_RESULTS', targetRole: 'customer', targetTab: 'shop', scrollToFeed: true },
+          answer: inStockAlt
+            ? `${targetShopForDirect.name} does not have ${cleanProduct} in stock right now, but ${inStockAlt.shopName} has it for ₹${inStockAlt.price}.`
+            : `Could not find ${cleanProduct} in stock at ${targetShopForDirect.name}.`,
+          needsClarification: true,
+          needsCallVerification: false,
+          grounded: true,
+        };
+      }
+    }
+
+    // 3. Monthly Ration / Multi-Item Grocery List
+    const isMonthlyRation =
+      /\b(monthly ration|ration list|monthly grocery|bulk ration|kirana list|grocery list|all ration)\b/i.test(lower) ||
+      /(?:महीने का राशन|राशन लिस्ट|राशन|rashan)/i.test(rawInput) ||
+      (rawInput.includes(',') && rawInput.split(',').length >= 2);
+
+    if (isMonthlyRation && !isBuyAllFromShop && !isBuySpecific) {
+      let rawItems: string[] = [];
+      if (rawInput.includes(',')) {
+        rawItems = rawInput
+          .split(',')
+          .map((s) => s.replace(/^(?:महीने का राशन|ration list|monthly ration|find|search|compare)\s*[:\-]?\s*/i, '').trim())
+          .filter((s) => s.length > 1);
+      } else {
+        const cleaned = rawInput.replace(/^(?:महीने का राशन|ration list|monthly ration|find|search|compare)\s*[:\-]?\s*/i, '').trim();
+        const parts = cleaned.split(/\s+(?:aur|and|\+)\s+/i).map((s) => s.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          rawItems = parts;
+        } else {
+          rawItems = ['5kg atta', '2L cooking oil', '5kg sugar', '1kg toor dal', '1kg salt'];
+        }
+      }
+
+      const monthlyBaskets: ShopBasketComparison[] = [];
+      const allMatchedProducts: ProductMatch[] = [];
+
+      for (const shop of store.shops) {
+        if (!shop.isActive) continue;
+        const itemsInShop: ShopBasketItem[] = [];
+
+        for (const itemQuery of rawItems) {
+          const results = await retrieval.searchProducts({
+            rawQuery: itemQuery,
+            shopId: shop.id,
+            userLat: userLocation?.lat,
+            userLng: userLocation?.lng,
+            limit: 3,
+          });
+          const hit = results.find((m) => m.shopId === shop.id && m.inStock && m.price !== null);
+          if (hit) {
+            itemsInShop.push({
+              requestedItem: itemQuery,
+              variantId: hit.variantId,
+              variantName: hit.variantName,
+              packageSize: hit.packageSize,
+              unit: hit.unit,
+              price: hit.price,
+              inStock: true,
+              status: hit.verificationStatus,
+            });
+            allMatchedProducts.push(hit);
+          } else {
+            itemsInShop.push({
+              requestedItem: itemQuery,
+              price: null,
+              inStock: false,
+            });
+          }
+        }
+
+        const availableCount = itemsInShop.filter((i) => i.inStock).length;
+        const totalAmount = itemsInShop.reduce((sum, i) => sum + (i.price ?? 0), 0);
+        const dist = userLocation ? haversineDistanceKm(userLocation, { lat: shop.lat, lng: shop.lng }) : shop.distanceKm;
+
+        monthlyBaskets.push({
+          shopId: shop.id,
+          shopName: shop.name,
+          locality: shop.locality,
+          distanceKm: dist,
+          deliveryAvailable: shop.deliveryAvailable,
+          estimatedDeliveryMins: shop.estimatedDeliveryMins,
+          availableItemsCount: availableCount,
+          totalItemsCount: rawItems.length,
+          totalAmount,
+          items: itemsInShop,
+        });
+      }
+
+      monthlyBaskets.sort((a, b) => b.availableItemsCount - a.availableItemsCount || a.totalAmount - b.totalAmount || a.distanceKm - b.distanceKm);
+
+      const topShop = monthlyBaskets[0];
+      const summaryAnswer = `Found monthly ration availability across ${monthlyBaskets.length} shops: ${topShop.shopName} has ${topShop.availableItemsCount}/${topShop.totalItemsCount} items (Total ₹${topShop.totalAmount}, ${topShop.distanceKm} km away). Say "Buy all products from ${topShop.shopName}" to add all items to your cart!`;
+
+      return {
+        structuredQuery: structured,
+        retrievedContent: monthlyBaskets.map((b) => `${b.shopName}: ${b.availableItemsCount}/${b.totalItemsCount} items available, Total ₹${b.totalAmount}`).join('\n'),
+        sourceDocumentIds: [],
+        shopIds: monthlyBaskets.map((b) => b.shopId),
+        relevanceScores: monthlyBaskets.map(() => 1.0),
+        verificationStatus: 'verified',
+        lastUpdatedTimestamp: new Date().toISOString(),
+        products: allMatchedProducts,
+        knowledge: [],
+        nearbyShops: store.shops,
+        services: [],
+        monthlyBaskets,
+        uiAction: { type: 'OPEN_MONTHLY_BASKET', targetRole: 'customer', targetTab: 'shop', scrollToFeed: true },
+        answer: summaryAnswer,
+        needsClarification: false,
+        needsCallVerification: false,
+        grounded: true,
+      };
+    }
 
     // Backend-driven navigation & workflow triggers for all sections & buttons
     if (/\b(profile|account|login|sign\s*in|register|auth)\b/i.test(lower)) {

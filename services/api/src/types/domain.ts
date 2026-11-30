@@ -222,6 +222,8 @@ export interface OrderRecord {
     verificationSource: string;
   }>;
   totalAmount: number;
+  deliveryPartner?: string;
+  deliveryFee?: number;
   status: 'confirmed' | 'accepted' | 'rejected' | 'dispatched' | 'delivered';
   createdAt: string;
 }
@@ -403,3 +405,28 @@ export interface ShopDailyReport {
   topSeller: string;
   satisfactionRating: number;
 }
+
+export interface ShopBasketItem {
+  requestedItem: string;
+  variantId?: string;
+  variantName?: string;
+  packageSize?: number;
+  unit?: string;
+  price: number | null;
+  inStock: boolean;
+  status?: VerificationStatus;
+}
+
+export interface ShopBasketComparison {
+  shopId: string;
+  shopName: string;
+  locality: string;
+  distanceKm: number;
+  deliveryAvailable: boolean;
+  estimatedDeliveryMins: number;
+  availableItemsCount: number;
+  totalItemsCount: number;
+  totalAmount: number;
+  items: ShopBasketItem[];
+}
+

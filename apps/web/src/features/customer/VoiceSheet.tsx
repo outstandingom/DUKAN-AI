@@ -10,21 +10,6 @@ interface VoiceSheetProps {
   onProcessVoice: (phrase: string) => Promise<void>;
 }
 
-const VOICE_PRESETS = [
-  { label: '"I want 5 kg sugar"', phrase: 'I want 5 kg sugar' },
-  { label: '"Today\'s shop sales"', phrase: 'What are my current sales today?' },
-  { label: '"Staff attendance"', phrase: 'What is staff attendance today?' },
-  { label: '"Overall shop report"', phrase: 'Show overall report of the shop' },
-  { label: '"Add product to catalog"', phrase: 'Add new product to catalog' },
-  { label: '"Shops near me"', phrase: 'Show nearby shops near me' },
-  { label: '"2L Fortune tel"', phrase: 'Mujhe do litre Fortune ka tel chahiye' },
-  { label: '"Open my inventory"', phrase: 'Open my inventory' },
-  { label: '"Open my cart"', phrase: 'Open my cart' },
-  { label: '"Add Fortune oil to cart"', phrase: 'Add 2L Fortune oil to my cart' },
-  { label: '"Show my recent orders"', phrase: 'Show my recent orders' },
-  { label: '"Electrician near me"', phrase: 'electrician near me' },
-];
-
 interface SpeechRec {
   lang: string;
   interimResults: boolean;
@@ -134,12 +119,12 @@ export function VoiceSheet({ open, hindi, onClose, onProcessVoice }: VoiceSheetP
         {micError && <Badge tone="warn">{micError}</Badge>}
       </div>
 
-      <div className="search-bar">
+      <div className="search-bar" style={{ marginTop: 8 }}>
         <span className="material-symbols-rounded">record_voice_over</span>
         <input
           className="search-input"
           value={transcript}
-          placeholder='e.g. "I want 5 kg sugar"'
+          placeholder='Speak or type (e.g. "Buy 5kg sugar from Gupta Kirana")'
           onChange={(e) => setTranscript(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') void submitPhrase(transcript);
@@ -150,12 +135,8 @@ export function VoiceSheet({ open, hindi, onClose, onProcessVoice }: VoiceSheetP
         </Button>
       </div>
 
-      <div className="cmd-grid">
-        {VOICE_PRESETS.map((p) => (
-          <button key={p.label} className="cmd-btn" onClick={() => void submitPhrase(p.phrase)}>
-            {p.label}
-          </button>
-        ))}
+      <div className="sub" style={{ textAlign: 'center', marginTop: 12, fontSize: '0.78rem' }}>
+        Tip: Say &ldquo;Buy 5kg sugar from Gupta Kirana&rdquo; or &ldquo;Buy all products from Sharma Supermart&rdquo;
       </div>
     </BottomSheet>
   );

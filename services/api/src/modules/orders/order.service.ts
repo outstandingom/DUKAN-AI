@@ -3,6 +3,8 @@ import type { OrderRecord } from '../../types/domain.ts';
 
 export interface CreateOrderInput {
   customerId?: string;
+  deliveryPartner?: string;
+  deliveryFee?: number;
   items: Array<{ shopId: string; variantId: string; quantity: number }>;
 }
 
@@ -46,10 +48,36 @@ export class OrderService {
         id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
         orderCode: `KIQ-${Math.floor(1000 + Math.random() * 9000)}`,
         customerId: input.customerId ?? 'cust-1', shopId: shop.id, shopName: shop.name,
-        items: orderItems, totalAmount: total, status: 'confirmed', createdAt: now,
+        items: orderItems, totalAmount: total + (input.deliveryFee ?? 0),
+        deliveryPartner: input.deliveryPartner ?? 'store_fleet',
+        deliveryFee: input.deliveryFee ?? 0,
+        status: 'confirmed', createdAt: now,
       };
       store.orders.unshift(order);
       created.push(order);
+
+      // Automatically dispatch to courier assignment pool if 3PL or express fleet chosen
+      if (input.deliveryPartner && input.deliveryPartner !== 'pickup') {
+        const partnerName = input.deliveryPartner === 'shadowfax' ? 'Shadowfax Hyperlocal'
+          : input.deliveryPartner === 'porter' ? 'Porter 2-Wheeler'
+          : input.deliveryPartner === 'rapido' ? 'Rapido / Dunzo Express'
+          : `${shop.name} Express Fleet`;
+        store.deliveryAssignments.unshift({
+          id: `del-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          assignmentCode: `DEL-${Math.floor(500 + Math.random() * 499)}`,
+          sourceType: 'b2c_order',
+          sourceId: order.id,
+          courierPartnerId: null,
+          courierName: partnerName,
+          providerMode: input.deliveryPartner === 'store_fleet' ? 'independent' : 'third_party_api',
+          pickupAddress: `${shop.name}, ${shop.locality}, Bhopal`,
+          dropoffAddress: 'Customer Delivery Address, Bhopal',
+          payoutInr: input.deliveryFee || 35,
+          status: 'open',
+          podOtp: String(Math.floor(1000 + Math.random() * 9000)),
+          createdAt: now,
+        });
+      }
     }
 
     return created;

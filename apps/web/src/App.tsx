@@ -27,6 +27,7 @@ import type {
   RoleMode,
   SearchResponse,
   ServiceBooking,
+  ShopBasketComparison,
 } from './types/api';
 
 export function App() {
@@ -47,6 +48,7 @@ export function App() {
   const [products, setProducts] = useState<ProductMatch[]>([]);
   const [knowledge, setKnowledge] = useState<RetrievedKnowledge[]>([]);
   const [nearbyShops, setNearbyShops] = useState<NearbyShop[]>([]);
+  const [monthlyBaskets, setMonthlyBaskets] = useState<ShopBasketComparison[] | null>(null);
   const [answer, setAnswer] = useState('');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -82,7 +84,11 @@ export function App() {
     setProducts(res.products);
     setKnowledge(res.knowledge);
     setNearbyShops(res.nearbyShops ?? []);
+    if (res.monthlyBaskets) {
+      setMonthlyBaskets(res.monthlyBaskets);
+    }
     setAnswer(res.answer);
+    applyBackendUiTrigger(res);
     if (q !== '2L Fortune oil') {
       setTimeout(() => {
         document.getElementById('feed-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -127,10 +133,33 @@ export function App() {
     setTimeout(() => setCartNotice(null), 2500);
   }
 
-  async function handlePlaceOrder() {
+  function addAllToCart(items: Array<{ variantId?: string; shopId: string; name?: string; shop?: string; price: number | null; status?: string }>, shopName?: string) {
+    const valid = items.filter((p) => p.price !== null && p.price > 0);
+    if (valid.length === 0) return;
+    setCart((prev) => [
+      ...prev,
+      ...valid.map((p) => ({
+        variantId: p.variantId || 'var-custom',
+        shopId: p.shopId,
+        name: p.name || 'Grocery Item',
+        shop: p.shop || shopName || 'Kirana Store',
+        price: p.price!,
+        status: p.status || 'Verified',
+      })),
+    ]);
+    const total = valid.reduce((sum, p) => sum + (p.price ?? 0), 0);
+    setCartNotice(`Added ${valid.length} items from ${shopName || valid[0]?.shop || 'Kirana'} to basket (₹${total})!`);
+    setTimeout(() => setCartNotice(null), 3500);
+  }
+
+  async function handlePlaceOrder(deliveryPartner?: string, deliveryFee?: number) {
     await apiFetch('/api/orders', {
       method: 'POST',
-      body: JSON.stringify({ items: cart.map((c) => ({ shopId: c.shopId, variantId: c.variantId, quantity: 1 })) }),
+      body: JSON.stringify({
+        items: cart.map((c) => ({ shopId: c.shopId, variantId: c.variantId, quantity: 1 })),
+        deliveryPartner: deliveryPartner || 'store_fleet',
+        deliveryFee: deliveryFee || 0,
+      }),
     });
     setCart([]);
     await loadOrders();
@@ -141,6 +170,49 @@ export function App() {
   function applyBackendUiTrigger(res: SearchResponse) {
     const action = res.uiAction;
     if (!action) {
+      setRole('customer');
+      setCustomerTab('shop');
+      return;
+    }
+
+    if (action.type === 'ADD_TO_CART_DIRECT') {
+      const candidate = res.products.find(
+        (product) =>
+          product.inStock &&
+          product.price !== null &&
+          (product.verificationStatus === 'verified' || product.verificationStatus === 'call_verified')
+      ) || res.products[0];
+      if (candidate) {
+        addToCart(candidate);
+        setPendingVoiceProduct(null);
+        setRole('customer');
+        setCustomerTab('cart');
+      }
+      return;
+    }
+    if (action.type === 'ADD_ALL_TO_CART') {
+      if (res.products.length > 0) {
+        addAllToCart(
+          res.products.map((p) => ({
+            variantId: p.variantId,
+            shopId: p.shopId,
+            name: `${p.variantName} (${p.packageSize}${p.unit})`,
+            shop: p.shopName,
+            price: p.price,
+            status: p.verificationStatus === 'call_verified' ? 'Call Verified' : 'Verified',
+          })),
+          res.nearbyShops?.[0]?.name || res.products[0]?.shopName
+        );
+        setPendingVoiceProduct(null);
+        setRole('customer');
+        setCustomerTab('cart');
+      }
+      return;
+    }
+    if (action.type === 'OPEN_MONTHLY_BASKET') {
+      if (res.monthlyBaskets && res.monthlyBaskets.length > 0) {
+        setMonthlyBaskets(res.monthlyBaskets);
+      }
       setRole('customer');
       setCustomerTab('shop');
       return;
@@ -260,6 +332,9 @@ export function App() {
     setProducts(res.products);
     setKnowledge(res.knowledge);
     setNearbyShops(res.nearbyShops ?? []);
+    if (res.monthlyBaskets) {
+      setMonthlyBaskets(res.monthlyBaskets);
+    }
     setAnswer(res.answer);
     setVoiceOpen(false);
     applyBackendUiTrigger(res);
@@ -306,10 +381,29 @@ export function App() {
             products={products}
             knowledge={knowledge}
             nearbyShops={nearbyShops}
+            monthlyBaskets={monthlyBaskets}
             answer={answer}
             onQueryChange={setQuery}
             onSearch={runSearch}
             onAddToCart={(p) => addToCart(p)}
+            onBuyAllFromShop={(basket) => {
+              addAllToCart(
+                basket.items
+                  .filter((it) => it.inStock && it.price !== null)
+                  .map((it) => ({
+                    variantId: it.variantId || 'var-custom',
+                    shopId: basket.shopId,
+                    name: `${it.variantName || it.requestedItem} (${it.packageSize || 1}${it.unit || 'pack'})`,
+                    shop: basket.shopName,
+                    price: it.price,
+                    status: 'Verified',
+                  })),
+                basket.shopName
+              );
+              setRole('customer');
+              setCustomerTab('cart');
+            }}
+            onCloseMonthlyBaskets={() => setMonthlyBaskets(null)}
             onOpenVoice={() => setVoiceOpen(true)}
             onOpenOrders={() => setCustomerTab('orders')}
             onOpenServices={(q) => {

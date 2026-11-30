@@ -53,6 +53,9 @@ export interface UiActionTrigger {
     | 'OPEN_SERVICES_TAB'
     | 'OPEN_CART_TAB'
     | 'PREVIEW_ADD_TO_CART'
+    | 'ADD_TO_CART_DIRECT'
+    | 'ADD_ALL_TO_CART'
+    | 'OPEN_MONTHLY_BASKET'
     | 'OPEN_ORDERS_TAB'
     | 'OPEN_RETAILER_TAB'
     | 'OPEN_INVENTORY_TAB'
@@ -72,10 +75,35 @@ export interface UiActionTrigger {
   scrollToFeed?: boolean;
 }
 
+export interface ShopBasketItem {
+  requestedItem: string;
+  variantId?: string;
+  variantName?: string;
+  packageSize?: number;
+  unit?: string;
+  price: number | null;
+  inStock: boolean;
+  status?: string;
+}
+
+export interface ShopBasketComparison {
+  shopId: string;
+  shopName: string;
+  locality: string;
+  distanceKm: number;
+  deliveryAvailable: boolean;
+  estimatedDeliveryMins: number;
+  availableItemsCount: number;
+  totalItemsCount: number;
+  totalAmount: number;
+  items: ShopBasketItem[];
+}
+
 export interface SearchResponse {
   products: ProductMatch[];
   knowledge: RetrievedKnowledge[];
   nearbyShops?: NearbyShop[];
+  monthlyBaskets?: ShopBasketComparison[];
   uiAction?: UiActionTrigger;
   answer: string;
 }
@@ -95,6 +123,8 @@ export interface OrderRecord {
   shopName: string;
   items: Array<{ label: string; quantity: number; unitPrice: number }>;
   totalAmount: number;
+  deliveryPartner?: string;
+  deliveryFee?: number;
   status: string;
 }
 

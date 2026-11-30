@@ -27,7 +27,9 @@ export function createOrdersRouter(
         }
       }
       const items = Array.isArray(req.body?.items) ? req.body.items : [];
-      const created = orderService.createOrder(store, { customerId, items });
+      const deliveryPartner = req.body?.deliveryPartner as string | undefined;
+      const deliveryFee = Number(req.body?.deliveryFee) || 0;
+      const created = orderService.createOrder(store, { customerId, items, deliveryPartner, deliveryFee });
       for (const ord of created) void repo.persistOrder(ord);
       res.status(201).json({ orders: created });
     } catch (err) {

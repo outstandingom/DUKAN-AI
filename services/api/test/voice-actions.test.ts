@@ -138,4 +138,57 @@ describe('Voice-to-action navigation', () => {
     assert.equal(searchRes.products[0].variantName, 'Daawat Rozana Super Basmati Rice');
     assert.equal(searchRes.products[0].price, 385);
   });
+
+  it('directly adds product to cart when customer asks to buy from a specific shop', async () => {
+    const rag = new RagPipelineService();
+    const store = new CommerceStore();
+    for (const phrase of [
+      'Buy 5 kg sugar from Gupta Kirana',
+      'Gupta Kirana se 5 kg chini khareedo',
+      'Buy 1L oil from Patel Provision Store',
+    ]) {
+      const result = await rag.run(store, phrase);
+      assert.equal(result.uiAction.type, 'ADD_TO_CART_DIRECT', phrase);
+      assert.equal(result.uiAction.targetRole, 'customer', phrase);
+      assert.equal(result.uiAction.targetTab, 'cart', phrase);
+      assert.ok(result.products.length > 0, phrase);
+      assert.equal(result.products[0].inStock, true, phrase);
+      assert.match(result.answer, /added/i, phrase);
+    }
+  });
+
+  it('adds all products from a shop into cart at once', async () => {
+    const rag = new RagPipelineService();
+    const store = new CommerceStore();
+    for (const phrase of [
+      'Buy all products from Gupta Kirana',
+      'Gupta Kirana se saare product khareedo',
+      'Buy all from Sharma Supermart',
+    ]) {
+      const result = await rag.run(store, phrase);
+      assert.equal(result.uiAction.type, 'ADD_ALL_TO_CART', phrase);
+      assert.equal(result.uiAction.targetRole, 'customer', phrase);
+      assert.equal(result.uiAction.targetTab, 'cart', phrase);
+      assert.ok(result.products.length >= 3, phrase);
+      assert.match(result.answer, /added all/i, phrase);
+    }
+  });
+
+  it('extracts monthly ration list and compares availability & basket prices across all nearby shops', async () => {
+    const rag = new RagPipelineService();
+    const store = new CommerceStore();
+    for (const phrase of [
+      '5kg atta, 5kg sugar, 2L fortune oil',
+      'महीने का राशन',
+      'Compare ration: 5kg atta, 1kg salt, 2L oil',
+    ]) {
+      const result = await rag.run(store, phrase);
+      assert.equal(result.uiAction.type, 'OPEN_MONTHLY_BASKET', phrase);
+      assert.ok(result.monthlyBaskets && result.monthlyBaskets.length > 0, phrase);
+      assert.ok(result.monthlyBaskets[0].availableItemsCount > 0, phrase);
+      assert.ok(result.monthlyBaskets[0].totalAmount > 0, phrase);
+      assert.match(result.answer, /monthly ration|availability/i, phrase);
+    }
+  });
 });
+
