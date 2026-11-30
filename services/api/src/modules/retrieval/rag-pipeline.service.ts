@@ -542,7 +542,11 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
-    if ((/\b(wholesale|supplier|bulk supply)\b/i.test(lower) && /\b(open|go to|show|view|bulk)\b/i.test(lower)) || (/थोक|सप्लायर/i.test(rawInput) && /खोलो|दिखाओ|देखो/i.test(rawInput))) {
+    if (
+      (/\b(wholesale|supplier|suppliers|bulk supply|mandi|b2b)\b/i.test(lower) && /\b(open|go to|show|view|bulk|find|rates|prices|list)\b/i.test(lower)) ||
+      /\b(wholesale suppliers|show suppliers|wholesale rates|supplier rates|wholesale catalog|show wholesale)\b/i.test(lower) ||
+      (/थोक|सप्लायर/i.test(rawInput) && /खोलो|दिखाओ|देखो|रेट|भाव/i.test(rawInput))
+    ) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),

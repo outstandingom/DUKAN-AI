@@ -177,6 +177,11 @@ export class CommerceStore {
     addVariant('var-mdh-haldi-200g', 'prod-haldi', 'brand-mdh', 'MDH Haldi Powder', 200, 'g', '8901234013', [{ shopId: 'shop-gupta', price: 68, inStock: true, qty: 18, status: 'verified' }]);
     addVariant('var-maggi-280g', 'prod-noodles', 'brand-maggi', 'Maggi 2-Minute Masala Noodles 4-Pack', 280, 'g', '8901234014', [{ shopId: 'shop-gupta', price: 56, inStock: true, qty: 25, status: 'verified' }, { shopId: 'shop-sharma', price: 55, inStock: true, qty: 20, status: 'verified' }]);
     addVariant('var-surf-1kg', 'prod-detergent', 'brand-surf', 'Surf Excel Easy Wash', 1, 'kg', '8901234015', [{ shopId: 'shop-gupta', price: 138, inStock: true, qty: 16, status: 'verified' }]);
+    addVariant('var-sugar-50kg', 'prod-sugar', 'brand-tata', 'Madhur Pure Refined Sugar (50kg Bag)', 50, 'kg', '8901234020', [{ shopId: 'shop-sharma', price: 2150, inStock: true, qty: 15, status: 'verified' }]);
+    addVariant('var-fortune-15l', 'prod-oil', 'brand-fortune', 'Fortune Sunlite Oil Commercial Tin (15L)', 15, 'l', '8901234021', [{ shopId: 'shop-sharma', price: 1850, inStock: true, qty: 12, status: 'verified' }]);
+    addVariant('var-aashirvaad-50kg', 'prod-atta', 'brand-aashirvaad', 'Aashirvaad Shudh Chakki Atta Commercial Sack (50kg)', 50, 'kg', '8901234022', [{ shopId: 'shop-sharma', price: 2100, inStock: true, qty: 10, status: 'verified' }]);
+    addVariant('var-indiagate-25kg', 'prod-rice', 'brand-indiagate', 'India Gate Feast Rozzana Basmati Rice (25kg)', 25, 'kg', '8901234023', [{ shopId: 'shop-sharma', price: 1650, inStock: true, qty: 20, status: 'verified' }]);
+    addVariant('var-toor-30kg', 'prod-dal', 'brand-tata', 'Tata Sampann Unpolished Toor Dal Bulk Sack (30kg)', 30, 'kg', '8901234024', [{ shopId: 'shop-sharma', price: 4200, inStock: true, qty: 8, status: 'verified' }]);
 
     const addKnowledgeDoc = (id: string, shopId: string | null, documentType: KnowledgeDocument['documentType'], title: string, content: string) => {
       this.knowledgeDocuments.push({ id, shopId, documentType, title, sourceType: 'shop_onboarding', sourceReference: `doc://${id}`, content, language: 'en', version: 1, verificationStatus: 'verified', createdAt: now, updatedAt: now });
@@ -212,18 +217,51 @@ export class CommerceStore {
 
     // Wholesale catalog & MOQ (separate from retail prices)
     this.wholesaleCatalog.push(
-      { id: 'wh-1', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-fortune-2l', variantLabel: 'Fortune Sunlite Oil (2L)', bulkPrice: 238, moq: 10, warehouseStock: 240, updatedAt: now },
-      { id: 'wh-2', supplierBusinessId: 'biz-sharma', supplierName: 'Sharma General Store & Wholesale', variantId: 'var-fortune-2l', variantLabel: 'Fortune Sunlite Oil (2L)', bulkPrice: 244, moq: 5, warehouseStock: 60, updatedAt: now },
-      { id: 'wh-3', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-aashirvaad-5kg', variantLabel: 'Aashirvaad Shudh Chakki Atta (5kg)', bulkPrice: 218, moq: 10, warehouseStock: 180, updatedAt: now },
-      { id: 'wh-4', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-tata-salt-1kg', variantLabel: 'Tata Salt Iodized (1kg)', bulkPrice: 23, moq: 20, warehouseStock: 500, updatedAt: now }
+      { id: 'wh-0', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-fortune-2l', variantLabel: 'Fortune Sunlite Oil (2L)', bulkPrice: 238, moq: 10, warehouseStock: 240, updatedAt: now },
+      { id: 'wh-1', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-sugar-50kg', variantLabel: 'Madhur Pure Sugar Commercial Bag (50kg)', bulkPrice: 1950, moq: 2, warehouseStock: 140, updatedAt: now },
+      { id: 'wh-2', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-fortune-15l', variantLabel: 'Fortune Sunlite Oil Commercial Tin (15L)', bulkPrice: 1680, moq: 4, warehouseStock: 85, updatedAt: now },
+      { id: 'wh-3', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-aashirvaad-50kg', variantLabel: 'Aashirvaad Shudh Chakki Atta Sack (50kg)', bulkPrice: 1850, moq: 3, warehouseStock: 110, updatedAt: now },
+      { id: 'wh-4', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-indiagate-25kg', variantLabel: 'India Gate Feast Basmati Rice Bag (25kg)', bulkPrice: 1450, moq: 5, warehouseStock: 160, updatedAt: now },
+      { id: 'wh-5', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-toor-30kg', variantLabel: 'Tata Sampann Toor Dal Sack (30kg)', bulkPrice: 3850, moq: 2, warehouseStock: 65, updatedAt: now },
+      { id: 'wh-6', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-tata-salt-1kg', variantLabel: 'Tata Salt Vacuum Evaporated Carton (50kg)', bulkPrice: 920, moq: 5, warehouseStock: 250, updatedAt: now },
+      { id: 'wh-7', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-tata-tea-500g', variantLabel: 'Tata Tea Gold 500g Master Carton (24 units)', bulkPrice: 5900, moq: 2, warehouseStock: 45, updatedAt: now },
+      { id: 'wh-8', supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot', variantId: 'var-maggi-280g', variantLabel: 'Maggi 2-Min Noodles Master Carton (96 units)', bulkPrice: 1220, moq: 3, warehouseStock: 90, updatedAt: now },
+      { id: 'wh-9', supplierBusinessId: 'biz-sharma', supplierName: 'Sharma General Store & Wholesale', variantId: 'var-fortune-2l', variantLabel: 'Fortune Sunlite Oil (2L Pack × 12)', bulkPrice: 1440, moq: 3, warehouseStock: 60, updatedAt: now },
+      { id: 'wh-10', supplierBusinessId: 'biz-sharma', supplierName: 'Sharma General Store & Wholesale', variantId: 'var-aashirvaad-5kg', variantLabel: 'Aashirvaad Atta (5kg × 6)', bulkPrice: 1320, moq: 4, warehouseStock: 75, updatedAt: now }
     );
 
-    this.procurementRequests.push({
-      id: 'b2b-101', requestCode: 'B2B-101', buyerBusinessId: 'biz-gupta', buyerName: 'Gupta Kirana',
-      supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot',
-      variantId: 'var-fortune-2l', variantLabel: 'Fortune Sunlite Oil (2L)', quantity: 10, unitBulkPrice: 238,
-      totalAmount: 2380, status: 'requested', createdAt: now,
-    });
+    this.procurementRequests.push(
+      {
+        id: 'b2b-101', requestCode: 'B2B-101', buyerBusinessId: 'biz-gupta', buyerName: 'Gupta Kirana',
+        supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot',
+        variantId: 'var-sugar-50kg', variantLabel: 'Madhur Pure Sugar Commercial Bag (50kg)', quantity: 5, unitBulkPrice: 1950,
+        totalAmount: 9750, status: 'requested', createdAt: now,
+      },
+      {
+        id: 'b2b-102', requestCode: 'B2B-102', buyerBusinessId: 'biz-sharma', buyerName: 'Sharma Supermart',
+        supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot',
+        variantId: 'var-fortune-15l', variantLabel: 'Fortune Sunlite Oil Commercial Tin (15L)', quantity: 8, unitBulkPrice: 1680,
+        totalAmount: 13440, status: 'requested', createdAt: now,
+      },
+      {
+        id: 'b2b-103', requestCode: 'B2B-103', buyerBusinessId: 'biz-patel', buyerName: 'Patel Provision Store',
+        supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot',
+        variantId: 'var-indiagate-25kg', variantLabel: 'India Gate Feast Basmati Rice Bag (25kg)', quantity: 6, unitBulkPrice: 1450,
+        totalAmount: 8700, status: 'dispatched', createdAt: now,
+      },
+      {
+        id: 'b2b-104', requestCode: 'B2B-104', buyerBusinessId: 'biz-gupta', buyerName: 'Gupta Kirana',
+        supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot',
+        variantId: 'var-aashirvaad-50kg', variantLabel: 'Aashirvaad Shudh Chakki Atta Sack (50kg)', quantity: 10, unitBulkPrice: 1850,
+        totalAmount: 18500, status: 'dispatched', createdAt: now,
+      },
+      {
+        id: 'b2b-105', requestCode: 'B2B-105', buyerBusinessId: 'biz-sharma', buyerName: 'Sharma Supermart',
+        supplierBusinessId: 'biz-agro', supplierName: 'Bhopal Agro Wholesale Depot',
+        variantId: 'var-toor-30kg', variantLabel: 'Tata Sampann Toor Dal Sack (30kg)', quantity: 3, unitBulkPrice: 3850,
+        totalAmount: 11550, status: 'received', createdAt: now,
+      }
+    );
 
     // Local Services (separate category & availability)
     this.serviceOfferings.push(

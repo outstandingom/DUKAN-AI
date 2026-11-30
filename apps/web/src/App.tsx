@@ -304,6 +304,8 @@ export function App() {
     if (action.type === 'OPEN_RETAILER_TAB' || action.type === 'OPEN_SUPPLIER_TAB' || action.type === 'OPEN_COURIER_TAB') {
       setRole(action.targetRole);
       if (action.targetRole === 'retailer') setRetailerSection('overview');
+      setCartNotice(`Switched to ${action.targetRole.toUpperCase()} workspace.`);
+      setTimeout(() => setCartNotice(null), 3500);
       return;
     }
 

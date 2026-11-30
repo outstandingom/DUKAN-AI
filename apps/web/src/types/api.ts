@@ -148,6 +148,7 @@ export interface WholesaleItem {
   id: string;
   supplierBusinessId: string;
   supplierName: string;
+  variantId?: string;
   variantLabel: string;
   bulkPrice: number;
   moq: number;
@@ -158,8 +159,10 @@ export interface B2BRequest {
   id: string;
   requestCode: string;
   buyerName: string;
+  variantId?: string;
   variantLabel: string;
   quantity: number;
+  unitBulkPrice?: number;
   totalAmount: number;
   status: string;
 }
