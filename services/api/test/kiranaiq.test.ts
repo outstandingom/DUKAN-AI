@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { CommerceStore } from '../src/db/store.ts';
 import { SupabaseRepository } from '../src/db/supabase-repo.ts';
 import { requireRole, type AuthenticatedRequest } from '../src/modules/auth/rbac.middleware.ts';
+import { AuthService } from '../src/modules/auth/auth.service.ts';
 import { IngestionOrchestratorService } from '../src/modules/data-ingestion/ingestion-orchestrator.service.ts';
 import { ThreePlService } from '../src/modules/logistics/threepl.service.ts';
 import { OrderService } from '../src/modules/orders/order.service.ts';
@@ -207,5 +208,44 @@ describe('KiranaIQ Data Intelligence & RAG Platform', () => {
     const srvSec = await rag.run(store, 'open service section');
     assert.equal(srvSec.uiAction.type, 'OPEN_SERVICES_TAB');
     assert.equal(srvSec.uiAction.filterQuery, '');
+  });
+
+  it('supports 1-click passwordless demo logins for all platform roles without credentials', async () => {
+    const store = new CommerceStore();
+    const auth = new AuthService(store);
+
+    // Retailer demo login
+    const retailerRes = await auth.demoLogin('retailer');
+    assert.equal(retailerRes.user.role, 'retailer');
+    assert.equal(retailerRes.user.shopName, 'Sharma Supermart');
+    assert.ok(retailerRes.session.accessToken.startsWith('demo_token_'));
+
+    // Check store registered the retailer shop for nearby searches
+    const registeredShop = store.shops.find((s) => s.name === 'Sharma Supermart');
+    assert.ok(registeredShop);
+    assert.equal(registeredShop.locality, 'MP Nagar Zone 2');
+
+    // Courier demo login
+    const courierRes = await auth.demoLogin('courier');
+    assert.equal(courierRes.user.role, 'courier');
+    assert.equal(courierRes.user.vehicleType, 'bike');
+
+    // Services demo login
+    const servicesRes = await auth.demoLogin('services');
+    assert.equal(servicesRes.user.role, 'services');
+    assert.equal(servicesRes.user.serviceCategory, 'electrician');
+
+    // Customer demo login
+    const customerRes = await auth.demoLogin('customer');
+    assert.equal(customerRes.user.role, 'customer');
+
+    // Token inspection via getUserFromToken
+    const userFromToken = await auth.getUserFromToken(retailerRes.session.accessToken);
+    assert.equal(userFromToken.role, 'retailer');
+    assert.equal(userFromToken.shopName, 'Sharma Supermart');
+
+    // Demo email login without password
+    const emailRes = await auth.login('retailer@dukan.ai');
+    assert.equal(emailRes.user.role, 'retailer');
   });
 });

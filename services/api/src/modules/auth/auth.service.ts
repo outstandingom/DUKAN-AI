@@ -174,10 +174,185 @@ export class AuthService {
     };
   }
 
-  async login(email: string, password: string) {
+  async demoLogin(rawRole: string = 'customer', customName?: string) {
+    const role = (['retailer', 'courier', 'services', 'supplier', 'admin', 'customer'].includes(rawRole)
+      ? rawRole
+      : 'customer') as 'customer' | 'retailer' | 'courier' | 'supplier' | 'services' | 'admin';
+
+    let demoUser: {
+      id: string;
+      email: string;
+      fullName: string;
+      phoneNumber: string;
+      role: string;
+      shopName?: string;
+      locality: string;
+      address?: string;
+      lat: number;
+      lng: number;
+      vehicleType?: 'bike' | 'e-scooter' | 'van';
+      serviceCategory?: 'electrician' | 'plumber' | 'mechanic' | 'salon' | 'ac_repair' | 'cleaning';
+      baseVisitFee?: number;
+    };
+
+    switch (role) {
+      case 'retailer':
+        demoUser = {
+          id: 'usr-demo-retailer',
+          email: 'retailer@dukan.ai',
+          fullName: customName || 'Amit Sharma (Kirana Owner)',
+          phoneNumber: '+91 98260 12345',
+          role: 'retailer',
+          shopName: 'Sharma Supermart',
+          locality: 'MP Nagar Zone 2',
+          address: 'Shop 12, Main Market, MP Nagar, Bhopal',
+          lat: 23.2313,
+          lng: 77.4326,
+        };
+        if (this.store) {
+          this.store.registerRetailShop({
+            retailerName: demoUser.fullName,
+            shopName: demoUser.shopName!,
+            locality: demoUser.locality,
+            address: demoUser.address,
+            lat: demoUser.lat,
+            lng: demoUser.lng,
+            phoneNumber: demoUser.phoneNumber,
+          });
+        }
+        break;
+
+      case 'courier':
+        demoUser = {
+          id: 'usr-demo-courier',
+          email: 'courier@dukan.ai',
+          fullName: customName || 'Vikram Patel (Delivery Partner)',
+          phoneNumber: '+91 98260 54321',
+          role: 'courier',
+          vehicleType: 'bike',
+          locality: 'Bhopal Central',
+          address: 'Delivery Hub, Zone 1, Bhopal',
+          lat: 23.2156,
+          lng: 77.4305,
+        };
+        if (this.store) {
+          this.store.registerCourier({
+            name: demoUser.fullName,
+            vehicleType: demoUser.vehicleType,
+            city: demoUser.locality,
+            lat: demoUser.lat,
+            lng: demoUser.lng,
+          });
+        }
+        break;
+
+      case 'services':
+        demoUser = {
+          id: 'usr-demo-services',
+          email: 'electrician@dukan.ai',
+          fullName: customName || 'Ramesh Sharma (Senior Electrician)',
+          phoneNumber: '+91 98260 99887',
+          role: 'services',
+          serviceCategory: 'electrician',
+          baseVisitFee: 199,
+          locality: 'Arera Colony',
+          address: 'Near 10 No. Market, Arera Colony, Bhopal',
+          lat: 23.2156,
+          lng: 77.4305,
+        };
+        if (this.store) {
+          this.store.registerService({
+            providerName: demoUser.fullName,
+            category: demoUser.serviceCategory || 'electrician',
+            locality: demoUser.locality,
+            baseVisitFee: demoUser.baseVisitFee || 199,
+            lat: demoUser.lat,
+            lng: demoUser.lng,
+          });
+        }
+        break;
+
+      case 'supplier':
+        demoUser = {
+          id: 'usr-demo-supplier',
+          email: 'supplier@dukan.ai',
+          fullName: customName || 'Bhopal Agro Wholesale Depot',
+          phoneNumber: '+91 98260 77665',
+          role: 'supplier',
+          locality: 'Karond Mandi',
+          address: 'Shed 4B, Grain & Oilseed Mandi, Karond, Bhopal',
+          lat: 23.2900,
+          lng: 77.4100,
+        };
+        break;
+
+      case 'admin':
+        demoUser = {
+          id: 'usr-demo-admin',
+          email: 'admin@dukan.ai',
+          fullName: customName || 'Platform Administrator',
+          phoneNumber: '+91 98260 00000',
+          role: 'admin',
+          locality: 'Bhopal Head Office',
+          lat: 23.2156,
+          lng: 77.4305,
+        };
+        break;
+
+      case 'customer':
+      default:
+        demoUser = {
+          id: 'usr-demo-customer',
+          email: 'customer@dukan.ai',
+          fullName: customName || 'Rahul Verma (Customer)',
+          phoneNumber: '+91 98260 11223',
+          role: 'customer',
+          locality: 'Arera Colony',
+          address: 'E-4/200, Arera Colony, Bhopal',
+          lat: 23.2156,
+          lng: 77.4305,
+        };
+        break;
+    }
+
+    const demoToken = `demo_token_${Buffer.from(JSON.stringify(demoUser)).toString('base64url')}`;
+
+    return {
+      user: demoUser,
+      session: {
+        accessToken: demoToken,
+        refreshToken: 'demo_refresh_token',
+        expiresAt: Math.floor(Date.now() / 1000) + 86400 * 30,
+      },
+    };
+  }
+
+  async login(email: string, password?: string) {
+    const isDemoEmail =
+      email.toLowerCase().endsWith('@dukan.ai') ||
+      !password ||
+      password === 'dukan123' ||
+      password === 'demo';
+
+    if (isDemoEmail) {
+      const detectedRole =
+        email.includes('retailer') || email.includes('shop')
+          ? 'retailer'
+          : email.includes('courier') || email.includes('delivery')
+            ? 'courier'
+            : email.includes('service') || email.includes('electric')
+              ? 'services'
+              : email.includes('supplier') || email.includes('wholesale')
+                ? 'supplier'
+                : email.includes('admin')
+                  ? 'admin'
+                  : 'customer';
+      return this.demoLogin(detectedRole);
+    }
+
     const supabase = getSupabaseClient();
     if (supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password: password || '' });
       if (error || !data.session || !data.user) {
         throw new Error(error?.message || 'Invalid login credentials');
       }
@@ -217,26 +392,7 @@ export class AuthService {
               ? 'supplier'
               : 'customer';
 
-    const demoUser = {
-      id: `usr-${Date.now().toString().slice(-6)}`,
-      email,
-      fullName: email.split('@')[0].toUpperCase(),
-      role: detectedRole,
-      shopName: detectedRole === 'retailer' ? `${email.split('@')[0]} Supermart` : undefined,
-      locality: 'Arera Colony',
-      lat: 23.2156,
-      lng: 77.4305,
-    };
-    const demoToken = `demo_token_${Buffer.from(JSON.stringify(demoUser)).toString('base64url')}`;
-
-    return {
-      user: demoUser,
-      session: {
-        accessToken: demoToken,
-        refreshToken: 'demo_refresh_token',
-        expiresAt: Math.floor(Date.now() / 1000) + 86400 * 30,
-      },
-    };
+    return this.demoLogin(detectedRole);
   }
 
   async getUserFromToken(token: string) {

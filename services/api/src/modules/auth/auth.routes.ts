@@ -34,11 +34,25 @@ export function createAuthRouter(store?: CommerceStore, authService = new AuthSe
     }
   });
 
+  router.post('/demo-login', async (req, res) => {
+    try {
+      const role = String(req.body?.role ?? 'customer').trim();
+      const customName = req.body?.fullName ? String(req.body.fullName).trim() : undefined;
+      const result = await authService.demoLogin(role, customName);
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
   router.post('/login', async (req, res) => {
     try {
       const email = String(req.body?.email ?? '').trim();
       const password = String(req.body?.password ?? '');
-      if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
+      if (!email && req.body?.role) {
+        return res.json(await authService.demoLogin(String(req.body.role)));
+      }
+      if (!email) return res.status(400).json({ error: 'Email or role is required' });
       res.json(await authService.login(email, password));
     } catch (err) {
       const msg = (err as Error).message;

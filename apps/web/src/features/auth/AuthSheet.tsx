@@ -45,6 +45,68 @@ const VEHICLE_OPTIONS = [
   { id: 'van', label: 'Cargo 3-Wheeler / Van' },
 ];
 
+const DEMO_ACCOUNTS: Array<{
+  role: RoleMode;
+  title: string;
+  badge: string;
+  sub: string;
+  icon: string;
+  bg: string;
+  color: string;
+  border: string;
+}> = [
+  {
+    role: 'retailer',
+    title: 'Shopkeeper / Retailer',
+    badge: 'Sharma Supermart',
+    sub: 'Manage catalog, stock & pricing, daily sales & staff',
+    icon: 'storefront',
+    bg: '#EAF5EF',
+    color: '#146C43',
+    border: '#A7F3D0',
+  },
+  {
+    role: 'courier',
+    title: 'Courier Partner',
+    badge: 'Shadowfax Fleet',
+    sub: 'Hyperlocal orders, route directions & real-time delivery',
+    icon: 'two_wheeler',
+    bg: '#FEF3C7',
+    color: '#92400E',
+    border: '#FDE68A',
+  },
+  {
+    role: 'services',
+    title: 'Service Provider',
+    badge: 'Electrician & Repair',
+    sub: 'Receive home service bookings, visit fees & dispatch',
+    icon: 'handyman',
+    bg: '#FDF2F8',
+    color: '#9D174D',
+    border: '#FBCFE8',
+  },
+  {
+    role: 'supplier',
+    title: 'Wholesale Supplier',
+    badge: 'Bhopal Agro Depot',
+    sub: 'B2B bulk orders, inventory supplies & bulk MOQs',
+    icon: 'warehouse',
+    bg: '#F3E8FF',
+    color: '#7E22CE',
+    border: '#E9D5FF',
+  },
+  {
+    role: 'customer',
+    title: 'Normal Customer',
+    badge: 'Verified Buyer',
+    sub: 'Compare local shops, monthly ration order, voice shopping & cart',
+    icon: 'shopping_bag',
+    bg: '#EFF6FF',
+    color: '#1D4ED8',
+    border: '#BFDBFE',
+  },
+];
+
 export function AuthSheet({ open, user, onClose, onAuthenticated, onSwitchWorkspace }: AuthSheetProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [selectedRole, setSelectedRole] = useState<RoleMode>('customer');
@@ -174,11 +236,32 @@ export function AuthSheet({ open, user, onClose, onAuthenticated, onSwitchWorksp
     onAuthenticated(null);
   }
 
-  function handleQuickDemoLogin(demoEmail: string, demoRole: RoleMode) {
-    setEmail(demoEmail);
-    setPassword('dukan123');
-    setSelectedRole(demoRole);
-    setMode('login');
+  async function handleInstantDemoLogin(demoRole: RoleMode) {
+    setMessage(null);
+    setIsSubmitting(true);
+    try {
+      const data = await apiFetch<{
+        user: AuthUser;
+        session: { accessToken: string };
+      }>('/api/auth/demo-login', {
+        method: 'POST',
+        body: JSON.stringify({ role: demoRole }),
+      });
+
+      if (data.session?.accessToken) {
+        setStoredToken(data.session.accessToken);
+      }
+      onAuthenticated(data.user);
+      if (onSwitchWorkspace) {
+        onSwitchWorkspace(demoRole);
+      }
+      onClose();
+    } catch (err) {
+      const errorMessage = (err as Error).message || 'Demo login failed.';
+      setMessage({ text: errorMessage, ok: false });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -245,12 +328,118 @@ export function AuthSheet({ open, user, onClose, onAuthenticated, onSwitchWorksp
             </Button>
           )}
 
+          {/* Switch Demo Role (1-Click, No Password) */}
+          <div style={{ marginTop: 4, background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10, padding: 10 }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+              <span className="material-symbols-rounded" style={{ color: '#D97706', fontSize: 18 }}>bolt</span>
+              Switch Demo Role (1-Click, No Password)
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {DEMO_ACCOUNTS.filter(d => d.role !== user.role).map((demo) => (
+                <button
+                  key={demo.role}
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => handleInstantDemoLogin(demo.role)}
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 8,
+                    fontSize: '0.76rem',
+                    textAlign: 'left',
+                    background: demo.bg,
+                    border: `1px solid ${demo.border}`,
+                    color: demo.color,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontWeight: 600,
+                  }}
+                >
+                  <span className="material-symbols-rounded" style={{ fontSize: 18 }}>{demo.icon}</span>
+                  <span>{demo.title.split(' / ')[0]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <Button variant="outline" icon="logout" onClick={handleLogout}>
             Sign Out
           </Button>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {/* Instant Demo Access (No Password Required) */}
+          <div style={{ background: '#F8FAFC', border: '1.5px solid #E2E8F0', borderRadius: 12, padding: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: '0.88rem', color: '#0F172A' }}>
+                <span className="material-symbols-rounded" style={{ color: '#D97706', fontSize: 20 }}>bolt</span>
+                Instant Demo Access (No Password)
+              </div>
+              <span style={{ fontSize: '0.68rem', color: '#16A34A', background: '#DCFCE7', padding: '2px 8px', borderRadius: 99, fontWeight: 700 }}>
+                1-CLICK LOGIN
+              </span>
+            </div>
+            <div style={{ fontSize: '0.74rem', color: 'var(--muted)', marginBottom: 8 }}>
+              Click any role below to immediately enter the app as that user without passwords:
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {DEMO_ACCOUNTS.map((demo) => (
+                <button
+                  key={demo.role}
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => handleInstantDemoLogin(demo.role)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '8px 10px',
+                    borderRadius: 8,
+                    border: `1px solid ${demo.border}`,
+                    background: demo.bg,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 8,
+                        background: '#FFFFFF',
+                        color: demo.color,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.06)',
+                      }}
+                    >
+                      <span className="material-symbols-rounded" style={{ fontSize: 18 }}>{demo.icon}</span>
+                    </div>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span style={{ fontWeight: 700, fontSize: '0.84rem', color: '#0F172A' }}>{demo.title}</span>
+                        <span style={{ fontSize: '0.68rem', padding: '1px 6px', borderRadius: 4, background: '#FFFFFF', color: demo.color, fontWeight: 600 }}>
+                          {demo.badge}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.71rem', color: '#475569', marginTop: 1 }}>{demo.sub}</div>
+                    </div>
+                  </div>
+                  <span className="material-symbols-rounded" style={{ color: demo.color, fontSize: 18 }}>
+                    arrow_forward
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ textAlign: 'center', fontSize: '0.72rem', color: 'var(--muted)', margin: '4px 0', fontWeight: 600 }}>
+            ── OR SIGN IN / REGISTER WITH CUSTOM EMAIL ──
+          </div>
+
           {/* Mode Switcher */}
           <div className="seg" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <button className={`seg-btn ${mode === 'login' ? 'active' : ''}`} onClick={() => setMode('login')}>
@@ -532,12 +721,13 @@ export function AuthSheet({ open, user, onClose, onAuthenticated, onSwitchWorksp
           {mode === 'login' && (
             <div style={{ marginTop: 8, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
               <div style={{ fontSize: '0.74rem', color: 'var(--muted)', marginBottom: 6, fontWeight: 600 }}>
-                Instant Demo Access (Click to autofill):
+                Instant Demo Access (1-Click, No Password):
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                 <button
                   type="button"
-                  onClick={() => handleQuickDemoLogin('retailer@dukan.ai', 'retailer')}
+                  disabled={isSubmitting}
+                  onClick={() => handleInstantDemoLogin('retailer')}
                   style={{
                     padding: '6px 8px',
                     borderRadius: 8,
@@ -557,7 +747,8 @@ export function AuthSheet({ open, user, onClose, onAuthenticated, onSwitchWorksp
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleQuickDemoLogin('courier@dukan.ai', 'courier')}
+                  disabled={isSubmitting}
+                  onClick={() => handleInstantDemoLogin('courier')}
                   style={{
                     padding: '6px 8px',
                     borderRadius: 8,
@@ -577,7 +768,8 @@ export function AuthSheet({ open, user, onClose, onAuthenticated, onSwitchWorksp
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleQuickDemoLogin('electrician@dukan.ai', 'services')}
+                  disabled={isSubmitting}
+                  onClick={() => handleInstantDemoLogin('services')}
                   style={{
                     padding: '6px 8px',
                     borderRadius: 8,
@@ -597,7 +789,8 @@ export function AuthSheet({ open, user, onClose, onAuthenticated, onSwitchWorksp
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleQuickDemoLogin('customer@dukan.ai', 'customer')}
+                  disabled={isSubmitting}
+                  onClick={() => handleInstantDemoLogin('customer')}
                   style={{
                     padding: '6px 8px',
                     borderRadius: 8,
