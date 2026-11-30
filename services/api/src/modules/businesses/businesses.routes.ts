@@ -63,6 +63,73 @@ export function createBusinessesRouter(store: CommerceStore): Router {
     res.json({ shopId: business.linkedShopId, shopName: shop?.name ?? business.name, inventory });
   });
 
+  // Shopkeeper Sales & POS Analytics
+  router.get('/:id/sales', (req, res) => {
+    const business = store.businesses.find((b) => b.id === req.params.id);
+    if (!business) return res.status(404).json({ error: 'Business not found' });
+    const shopId = business.linkedShopId ?? 'shop-sharma';
+    const sales = store.getShopSales(shopId);
+    res.json(sales);
+  });
+
+  // Shopkeeper Staff Attendance Roster
+  router.get('/:id/staff', (req, res) => {
+    const business = store.businesses.find((b) => b.id === req.params.id);
+    if (!business) return res.status(404).json({ error: 'Business not found' });
+    const shopId = business.linkedShopId ?? 'shop-sharma';
+    const staff = store.getShopStaff(shopId);
+    res.json(staff);
+  });
+
+  // Toggle or mark staff attendance
+  router.post('/:id/staff/attendance', (req, res) => {
+    const { staffId, status } = req.body ?? {};
+    const member = store.staffMembers.find((s) => s.id === staffId);
+    if (!member) return res.status(404).json({ error: 'Staff member not found' });
+    if (status && ['present', 'late', 'absent'].includes(status)) {
+      member.status = status;
+      if (status === 'present' && !member.checkInTime) {
+        const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+        member.checkInTime = timeStr;
+      }
+    }
+    res.json({ success: true, member });
+  });
+
+  // Shopkeeper Overall Health & Operations Report
+  router.get('/:id/report', (req, res) => {
+    const business = store.businesses.find((b) => b.id === req.params.id);
+    if (!business) return res.status(404).json({ error: 'Business not found' });
+    const shopId = business.linkedShopId ?? 'shop-sharma';
+    const report = store.getShopReport(shopId);
+    res.json(report);
+  });
+
+  // Shopkeeper Add Product & Pricing to Store Catalog
+  router.post('/:id/products', (req, res) => {
+    const business = store.businesses.find((b) => b.id === req.params.id);
+    if (!business) return res.status(404).json({ error: 'Business not found' });
+    const shopId = business.linkedShopId ?? 'shop-sharma';
+    const { brandName, productName, variantName, packageSize, unit, price, mrp, stockQuantity } = req.body ?? {};
+
+    if (!brandName || !productName || !variantName || !packageSize || !unit || price === undefined) {
+      return res.status(400).json({ error: 'brandName, productName, variantName, packageSize, unit, and price are required' });
+    }
+
+    const created = store.addShopProduct(shopId, {
+      brandName: String(brandName).trim(),
+      productName: String(productName).trim(),
+      variantName: String(variantName).trim(),
+      packageSize: Number(packageSize),
+      unit: unit,
+      price: Number(price),
+      mrp: mrp ? Number(mrp) : undefined,
+      stockQuantity: stockQuantity !== undefined ? Number(stockQuantity) : 20,
+    });
+
+    res.status(201).json({ success: true, item: created });
+  });
+
   // Wholesale catalog & MOQ management (Supplier role)
   router.get('/wholesale/catalog', (req, res) => {
     const q = String(req.query.q ?? '').toLowerCase().trim();

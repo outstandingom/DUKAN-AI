@@ -21,7 +21,11 @@ import type {
   ServiceBooking,
   ServiceOffering,
   Shop,
+  ShopDailyReport,
   ShopInventory,
+  ShopSalesSummary,
+  ShopSaleTransaction,
+  StaffMember,
   UnitType,
   WholesaleCatalogItem,
 } from '../types/domain.ts';
@@ -56,6 +60,8 @@ export class CommerceStore {
   readonly deliveryAssignments: DeliveryAssignment[] = [];
   readonly disputes: PlatformDispute[] = [];
   readonly commissions: PlatformCommission[] = [];
+  readonly staffMembers: StaffMember[] = [];
+  readonly salesTransactions: ShopSaleTransaction[] = [];
 
   private readonly embedder: EmbeddingGenerationService;
 
@@ -253,5 +259,188 @@ export class CommerceStore {
     this.disputes.push({
       id: 'disp-1', referenceCode: 'KIQ-8412', raisedBy: 'Customer', reason: 'Damaged outer pouch reported', status: 'open', createdAt: now,
     });
+
+    // Demo Staff Attendance records for Shopkeepers
+    this.staffMembers.push(
+      { id: 'st-1', shopId: 'shop-sharma', name: 'Ramesh Verma', role: 'Cashier & Billing', phone: '+91 98260 11223', shift: 'Morning (07:00 - 15:00)', checkInTime: '07:15 AM', status: 'present' },
+      { id: 'st-2', shopId: 'shop-sharma', name: 'Suresh Yadav', role: 'Inventory & Stock Keeper', phone: '+91 98261 44556', shift: 'Full Day (07:30 - 19:30)', checkInTime: '07:45 AM', status: 'present' },
+      { id: 'st-3', shopId: 'shop-sharma', name: 'Anita Lodhi', role: 'Customer Billing Desk', phone: '+91 98262 77889', shift: 'Morning (08:00 - 16:00)', checkInTime: '08:00 AM', status: 'present' },
+      { id: 'st-4', shopId: 'shop-sharma', name: 'Rahul Sen', role: 'Local Delivery Fleet', phone: '+91 98263 99001', shift: 'Evening (14:00 - 22:00)', checkInTime: null, status: 'absent', note: 'Medical Leave' },
+      { id: 'st-5', shopId: 'shop-gupta', name: 'Mohan Lal Gupta', role: 'Store Manager', phone: '+91 98265 11000', shift: 'Full Day (07:00 - 21:00)', checkInTime: '07:00 AM', status: 'present' },
+      { id: 'st-6', shopId: 'shop-gupta', name: 'Vikas Sharma', role: 'Counter Assistant', phone: '+91 98265 22111', shift: 'Morning (07:30 - 15:30)', checkInTime: '07:30 AM', status: 'present' }
+    );
+  }
+
+  getShopSales(shopId: string): ShopSalesSummary {
+    const shop = this.shops.find((s) => s.id === shopId) ?? this.shops[0];
+    const isGupta = shop?.id === 'shop-gupta';
+    return {
+      shopId: shop?.id ?? shopId,
+      shopName: shop?.name ?? 'Kirana Store',
+      date: 'Today (Live POS Sync)',
+      todayRevenue: isGupta ? 21340 : 18450,
+      totalOrders: isGupta ? 34 : 28,
+      averageOrderValue: isGupta ? 627 : 658,
+      cashTotal: isGupta ? 7100 : 6200,
+      upiTotal: isGupta ? 14240 : 12250,
+      growthPercent: isGupta ? 14.2 : 12.5,
+      topProducts: [
+        { name: 'Fortune Sunlite Oil (2L)', unitsSold: 14, revenue: 3710 },
+        { name: 'Aashirvaad Shudh Chakki Atta (5kg)', unitsSold: 11, revenue: 2695 },
+        { name: 'Amul Taaza Toned Milk (1L)', unitsSold: 22, revenue: 1188 },
+        { name: 'Crystal Refined Sugar (1kg)', unitsSold: 18, revenue: 828 },
+        { name: 'Tata Salt Iodized (1kg)', unitsSold: 20, revenue: 560 },
+      ],
+      recentTransactions: [
+        { id: 'tx-1', time: '16:40', amount: 510, items: 'Fortune Oil 2L, Tata Salt 1kg', mode: 'UPI', customer: 'Pooja Sharma' },
+        { id: 'tx-2', time: '16:15', amount: 245, items: 'Aashirvaad Atta 5kg', mode: 'Cash', customer: 'Deepak Patel' },
+        { id: 'tx-3', time: '15:50', amount: 840, items: 'Fortune Oil 2L x2, Amul Milk 1L x2', mode: 'UPI', customer: 'Rajesh Meena' },
+        { id: 'tx-4', time: '15:10', amount: 310, items: 'Tata Tea 500g, Maggi 4-Pack', mode: 'UPI', customer: 'Ankit Tiwari' },
+        { id: 'tx-5', time: '14:30', amount: 138, items: 'Surf Excel 1kg', mode: 'Cash', customer: 'Sunita Jain' },
+      ],
+    };
+  }
+
+  getShopStaff(shopId: string): { shopId: string; shopName: string; totalStaff: number; presentCount: number; absentCount: number; attendancePercent: number; staff: StaffMember[] } {
+    const shop = this.shops.find((s) => s.id === shopId) ?? this.shops[0];
+    const staff = this.staffMembers.filter((st) => st.shopId === shop?.id);
+    const presentCount = staff.filter((s) => s.status === 'present').length;
+    const absentCount = staff.filter((s) => s.status === 'absent').length;
+    const totalStaff = staff.length;
+    const attendancePercent = totalStaff > 0 ? Math.round((presentCount / totalStaff) * 100) : 100;
+    return {
+      shopId: shop?.id ?? shopId,
+      shopName: shop?.name ?? 'Kirana Store',
+      totalStaff,
+      presentCount,
+      absentCount,
+      attendancePercent,
+      staff,
+    };
+  }
+
+  getShopReport(shopId: string): ShopDailyReport {
+    const sales = this.getShopSales(shopId);
+    const staff = this.getShopStaff(shopId);
+    return {
+      shopId: sales.shopId,
+      shopName: sales.shopName,
+      date: 'Today, 30 Nov 2026',
+      todayRevenue: sales.todayRevenue,
+      revenueGrowthPercent: sales.growthPercent,
+      totalOrders: sales.totalOrders,
+      footfallCount: Math.round(sales.totalOrders * 2.2),
+      cashTotal: sales.cashTotal,
+      upiTotal: sales.upiTotal,
+      staffPresent: staff.presentCount,
+      totalStaff: staff.totalStaff,
+      attendancePercent: staff.attendancePercent,
+      lowStockCount: 2,
+      topSeller: 'Fortune Sunlite Oil (2L)',
+      satisfactionRating: 4.8,
+    };
+  }
+
+  addShopProduct(shopId: string, item: {
+    brandName: string;
+    productName: string;
+    variantName: string;
+    packageSize: number;
+    unit: UnitType;
+    price: number;
+    mrp?: number;
+    stockQuantity?: number;
+  }) {
+    const now = new Date().toISOString();
+    let brand = this.brands.find((b) => b.normalizedName === item.brandName.toLowerCase());
+    if (!brand) {
+      brand = {
+        id: `brand-${item.brandName.toLowerCase().replace(/\s+/g, '-')}-${Date.now().toString().slice(-4)}`,
+        name: item.brandName,
+        normalizedName: item.brandName.toLowerCase(),
+        aliases: [item.brandName.toLowerCase()],
+      };
+      this.brands.push(brand);
+    }
+
+    let product = this.products.find((p) => p.normalizedName === item.productName.toLowerCase());
+    if (!product) {
+      product = {
+        id: `prod-${item.productName.toLowerCase().replace(/\s+/g, '-')}-${Date.now().toString().slice(-4)}`,
+        canonicalName: item.productName,
+        normalizedName: item.productName.toLowerCase(),
+        categoryId: 'cat-staples',
+        description: `${item.productName} by ${item.brandName}`,
+        isVerified: true,
+        verificationMethod: 'manual_catalog_entry',
+        sourceId: 'src-pos-gupta',
+        updatedAt: now,
+      };
+      this.products.push(product);
+      this.aliases.push({
+        id: `${product.id}-al-0`,
+        productId: product.id,
+        brandId: brand.id,
+        alias: item.variantName,
+        language: 'en',
+        region: 'MP',
+        normalizedAlias: item.variantName.toLowerCase(),
+        source: 'catalog_add',
+        confidence: 0.99,
+        embedding: this.embedder.encodeLocal(`${product.canonicalName} ${item.variantName}`),
+        createdAt: now,
+      });
+    }
+
+    const variantId = `var-${Date.now().toString().slice(-6)}`;
+    const variant: ProductVariant = {
+      id: variantId,
+      productId: product.id,
+      brandId: brand.id,
+      variantName: item.variantName,
+      packageSize: item.packageSize,
+      unit: item.unit,
+      barcode: `890${Math.floor(1000000 + Math.random() * 9000000)}`,
+      attributes: { pack: `${item.packageSize}${item.unit}` },
+      embedding: this.embedder.encodeLocal(`${brand.name} ${item.variantName} ${product.canonicalName} ${item.packageSize}${item.unit}`),
+      embeddingModel: EMBEDDING_MODEL_NAME,
+      embeddingVersion: EMBEDDING_MODEL_VERSION,
+      isVerified: true,
+    };
+    this.variants.push(variant);
+
+    const price = Number(item.price);
+    const mrp = Number(item.mrp ?? price + Math.round(price * 0.1));
+    const qty = Number(item.stockQuantity ?? 25);
+
+    this.prices.push({
+      id: `prc-${shopId}-${variantId}`,
+      shopId,
+      variantId,
+      price,
+      mrp,
+      currency: 'INR',
+      sourceId: 'src-pos-gupta',
+      verificationStatus: 'verified',
+      verificationMethod: 'pos_sync',
+      confidence: 0.99,
+      updatedAt: now,
+    });
+
+    this.inventory.push({
+      id: `inv-${shopId}-${variantId}`,
+      shopId,
+      variantId,
+      inStock: qty > 0,
+      stockQuantity: qty,
+      sourceId: 'src-pos-gupta',
+      verificationStatus: 'verified',
+      verificationMethod: 'pos_sync',
+      confidence: 0.99,
+      lastVerifiedAt: now,
+      updatedAt: now,
+    });
+
+    return { product, variant, price, stockQuantity: qty };
   }
 }

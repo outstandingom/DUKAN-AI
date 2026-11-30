@@ -77,4 +77,65 @@ describe('Voice-to-action navigation', () => {
       assert.equal(result.uiAction.type, expected, phrase);
     }
   });
+
+  it('answers sales analytics questions and opens retailer sales dashboard', async () => {
+    const rag = new RagPipelineService();
+    const store = new CommerceStore();
+    for (const phrase of ['What are my current sales today?', 'Aaj ki bikri dikhao', 'Today sales report']) {
+      const result = await rag.run(store, phrase);
+      assert.equal(result.uiAction.type, 'OPEN_RETAILER_SALES', phrase);
+      assert.equal(result.uiAction.targetRole, 'retailer');
+      assert.match(result.answer, /₹18,450|₹21,340|sales/i, phrase);
+    }
+  });
+
+  it('answers staff attendance questions and opens staff roster', async () => {
+    const rag = new RagPipelineService();
+    const store = new CommerceStore();
+    for (const phrase of ['What is staff attendance today?', 'Staff attendance dikhao', 'Who is present in staff?']) {
+      const result = await rag.run(store, phrase);
+      assert.equal(result.uiAction.type, 'OPEN_RETAILER_STAFF', phrase);
+      assert.equal(result.uiAction.targetRole, 'retailer');
+      assert.match(result.answer, /present|attendance/i, phrase);
+    }
+  });
+
+  it('answers overall shop report questions and opens executive summary', async () => {
+    const rag = new RagPipelineService();
+    const store = new CommerceStore();
+    for (const phrase of ['Show overall report of the shop', 'Dukan ki overall report', 'Shop performance report']) {
+      const result = await rag.run(store, phrase);
+      assert.equal(result.uiAction.type, 'OPEN_RETAILER_REPORT', phrase);
+      assert.equal(result.uiAction.targetRole, 'retailer');
+      assert.match(result.answer, /overall|revenue|footfall/i, phrase);
+    }
+  });
+
+  it('opens catalog manager and allows adding new products and pricing', async () => {
+    const rag = new RagPipelineService();
+    const store = new CommerceStore();
+    const result = await rag.run(store, 'Add new product to catalog');
+    assert.equal(result.uiAction.type, 'OPEN_RETAILER_CATALOG');
+
+    // Test programmatically adding product & pricing
+    const created = store.addShopProduct('shop-sharma', {
+      brandName: 'Dawaat',
+      productName: 'Basmati Rice',
+      variantName: 'Daawat Rozana Super Basmati Rice',
+      packageSize: 5,
+      unit: 'kg',
+      price: 385,
+      mrp: 440,
+      stockQuantity: 30,
+    });
+    assert.equal(created.variant.variantName, 'Daawat Rozana Super Basmati Rice');
+    assert.equal(created.price, 385);
+    assert.equal(created.stockQuantity, 30);
+
+    // Verify it is immediately searchable in the hybrid catalog
+    const searchRes = await rag.run(store, 'Daawat 5kg');
+    assert.ok(searchRes.products.length > 0);
+    assert.equal(searchRes.products[0].variantName, 'Daawat Rozana Super Basmati Rice');
+    assert.equal(searchRes.products[0].price, 385);
+  });
 });

@@ -18,6 +18,10 @@ export interface UiActionTrigger {
     | 'OPEN_ORDERS_TAB'
     | 'OPEN_RETAILER_TAB'
     | 'OPEN_INVENTORY_TAB'
+    | 'OPEN_RETAILER_SALES'
+    | 'OPEN_RETAILER_STAFF'
+    | 'OPEN_RETAILER_REPORT'
+    | 'OPEN_RETAILER_CATALOG'
     | 'OPEN_SUPPLIER_TAB'
     | 'OPEN_COURIER_TAB'
     | 'OPEN_ADMIN_TAB'
@@ -112,7 +116,7 @@ export class RagPipelineService {
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }
-    if ((/\b(open|go to|show|view)\b/i.test(lower) && /\b(home|shop|main)\b/i.test(lower) && !/\b(nearby|dashboard|retailer|shopkeeper|store)\b/i.test(lower) && !/\bmy shop\b/i.test(lower)) || /^(घर|होम)( खोलो| दिखाओ)?$/i.test(rawInput.trim())) {
+    if ((/\b(open|go to|show|view)\b/i.test(lower) && /\b(home|shop|main)\b/i.test(lower) && !/\b(nearby|dashboard|retailer|shopkeeper|store|report|sales|staff|attendance|catalog|inventory)\b/i.test(lower) && !/\bmy shop\b/i.test(lower)) || /^(घर|होम)( खोलो| दिखाओ)?$/i.test(rawInput.trim())) {
       return {
         structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
         verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
@@ -143,6 +147,59 @@ export class RagPipelineService {
         products: [], knowledge: [], nearbyShops: [], services: [],
         uiAction: { type: 'OPEN_INVENTORY_TAB', targetRole: 'retailer', filterQuery: wantsLowStock ? 'low-stock' : 'all' },
         answer: wantsLowStock ? 'Opening your inventory and highlighting low-stock items.' : 'Opening your inventory.',
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+
+    const isSalesQuery = (/\b(sale|sales|revenue|earnings|how much sold|collection|turnover)\b/i.test(lower) && !/\b(for sale|on sale)\b/i.test(lower)) || /\b(bikri|kamai|aaj ka dhandha|aaj ki bikri|aaj ki kamai|kitna bika)\b/i.test(lower) || /बिक्री|कमाई/i.test(rawInput);
+    if (isSalesQuery) {
+      const sales = store.getShopSales(shopId ?? 'shop-sharma');
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [sales.shopId], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_RETAILER_SALES', targetRole: 'retailer' },
+        answer: `Today's sales at ${sales.shopName}: ₹${sales.todayRevenue.toLocaleString('en-IN')} across ${sales.totalOrders} orders. UPI: ₹${sales.upiTotal.toLocaleString('en-IN')}, Cash: ₹${sales.cashTotal.toLocaleString('en-IN')}. Top seller: ${sales.topProducts[0]?.name ?? 'Edible Oil'}.`,
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+
+    const isStaffQuery = /\b(staff|attendance|employee|employees|worker|workers|staff report|roster)\b/i.test(lower) || /\b(haziri|karmchari|staff kitne hai|kaun kaun aaya)\b/i.test(lower) || /हाजिरी|कर्मचारी|स्टाफ/i.test(rawInput);
+    if (isStaffQuery) {
+      const staffInfo = store.getShopStaff(shopId ?? 'shop-sharma');
+      const presentNames = staffInfo.staff.filter((s) => s.status === 'present').map((s) => s.name).join(', ');
+      const absentNames = staffInfo.staff.filter((s) => s.status === 'absent').map((s) => s.name).join(', ');
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [staffInfo.shopId], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_RETAILER_STAFF', targetRole: 'retailer' },
+        answer: `Staff attendance: ${staffInfo.presentCount} of ${staffInfo.totalStaff} present (${staffInfo.attendancePercent}%). Present: ${presentNames}.${absentNames ? ` On leave: ${absentNames}.` : ''}`,
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+
+    const isReportQuery = (/\b(overall|daily|store|shop)\b/i.test(lower) && /\b(report|summary|performance|status|health)\b/i.test(lower)) || /\b(shop report|dukan ki report|overall report|aaj ki report)\b/i.test(lower) || /दुकान की रिपोर्ट|ओवरऑल रिपोर्ट/i.test(rawInput);
+    if (isReportQuery) {
+      const report = store.getShopReport(shopId ?? 'shop-sharma');
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [report.shopId], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_RETAILER_REPORT', targetRole: 'retailer' },
+        answer: `Overall Shop Report for ${report.shopName}: Today's revenue is ₹${report.todayRevenue.toLocaleString('en-IN')} (+${report.revenueGrowthPercent}%), ${report.totalOrders} orders completed with ~${report.footfallCount} footfall. Staff: ${report.staffPresent}/${report.totalStaff} present. ${report.lowStockCount} items low in stock.`,
+        needsClarification: false, needsCallVerification: false, grounded: true,
+      };
+    }
+
+    const isCatalogAddQuery = (/\b(add|create|new|insert|update)\b/i.test(lower) && /\b(product|item|catalog|price|pricing)\b/i.test(lower) && !addToCartCommand) || /\b(naya product|catalog me daalo|rate badlo)\b/i.test(lower) || /नया प्रोडक्ट|कैटलॉग/i.test(rawInput);
+    if (isCatalogAddQuery) {
+      return {
+        structuredQuery: structured, retrievedContent: '', sourceDocumentIds: [], shopIds: [], relevanceScores: [],
+        verificationStatus: 'verified', lastUpdatedTimestamp: new Date().toISOString(),
+        products: [], knowledge: [], nearbyShops: [], services: [],
+        uiAction: { type: 'OPEN_RETAILER_CATALOG', targetRole: 'retailer' },
+        answer: 'Opening store catalog manager. You can add new products, set selling prices, and update inventory stock.',
         needsClarification: false, needsCallVerification: false, grounded: true,
       };
     }

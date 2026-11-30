@@ -16,9 +16,16 @@ export function FeedPostCard({
 }: FeedPostCardProps) {
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
 
   const verified = product.verificationStatus === 'verified' || product.verificationStatus === 'call_verified';
   const label = `${product.variantName} (${product.packageSize}${product.unit})`;
+
+  function handleAdd() {
+    onAddToCart(product);
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1800);
+  }
 
   return (
     <article className="feed-post">
@@ -78,8 +85,13 @@ export function FeedPostCard({
           </button>
         </div>
 
-        <Button variant="add" icon="add_shopping_cart" onClick={() => onAddToCart(product)}>
-          {addLabel}
+        <Button
+          variant="add"
+          icon={justAdded ? 'check' : 'add_shopping_cart'}
+          style={justAdded ? { background: 'var(--brand)', color: '#fff' } : undefined}
+          onClick={handleAdd}
+        >
+          {justAdded ? 'ADDED ✓' : addLabel}
         </Button>
       </div>
     </article>

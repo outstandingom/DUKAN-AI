@@ -56,6 +56,10 @@ export interface UiActionTrigger {
     | 'OPEN_ORDERS_TAB'
     | 'OPEN_RETAILER_TAB'
     | 'OPEN_INVENTORY_TAB'
+    | 'OPEN_RETAILER_SALES'
+    | 'OPEN_RETAILER_STAFF'
+    | 'OPEN_RETAILER_REPORT'
+    | 'OPEN_RETAILER_CATALOG'
     | 'OPEN_SUPPLIER_TAB'
     | 'OPEN_COURIER_TAB'
     | 'OPEN_ADMIN_TAB'
@@ -160,4 +164,48 @@ export interface ServiceBooking {
   scheduledSlot: string;
   estimatedFee: number;
   status: string;
+}
+
+export interface StaffMember {
+  id: string;
+  shopId: string;
+  name: string;
+  role: string;
+  phone: string;
+  shift: string;
+  checkInTime: string | null;
+  status: 'present' | 'late' | 'absent';
+  note?: string;
+}
+
+export interface ShopSalesSummary {
+  shopId: string;
+  shopName: string;
+  date: string;
+  todayRevenue: number;
+  totalOrders: number;
+  averageOrderValue: number;
+  cashTotal: number;
+  upiTotal: number;
+  growthPercent: number;
+  topProducts: Array<{ name: string; unitsSold: number; revenue: number }>;
+  recentTransactions: Array<{ id: string; time: string; amount: number; items: string; mode: 'Cash' | 'UPI'; customer: string }>;
+}
+
+export interface ShopDailyReport {
+  shopId: string;
+  shopName: string;
+  date: string;
+  todayRevenue: number;
+  revenueGrowthPercent: number;
+  totalOrders: number;
+  footfallCount: number;
+  cashTotal: number;
+  upiTotal: number;
+  staffPresent: number;
+  totalStaff: number;
+  attendancePercent: number;
+  lowStockCount: number;
+  topSeller: string;
+  satisfactionRating: number;
 }

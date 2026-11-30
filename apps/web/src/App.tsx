@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BottomNav } from './components/layout/BottomNav';
 import { Header } from './components/layout/Header';
 import { RoleSwitcher } from './components/layout/RoleSwitcher';
+import { Badge } from './components/ui/Badge';
 import { LanguageSheet } from './components/ui/LanguageSheet';
 import { AuthSheet } from './features/auth/AuthSheet';
 import { getStrings, type AppLanguage } from './lib/i18n';
@@ -11,7 +12,7 @@ import { CartView } from './features/customer/CartView';
 import { OrdersView } from './features/customer/OrdersView';
 import { ShopView } from './features/customer/ShopView';
 import { VoiceSheet } from './features/customer/VoiceSheet';
-import { RetailerView } from './features/retailer/RetailerView';
+import { RetailerView, type RetailerTab } from './features/retailer/RetailerView';
 import { ServicesView } from './features/services/ServicesView';
 import { SupplierView } from './features/supplier/SupplierView';
 import { apiFetch, getStoredToken, setStoredToken } from './lib/api';
@@ -37,6 +38,8 @@ export function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [retailerInventoryFilter, setRetailerInventoryFilter] = useState<'all' | 'low-stock'>('all');
+  const [retailerSection, setRetailerSection] = useState<RetailerTab>('overview');
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
 
   const strings = getStrings(lang);
 
@@ -120,6 +123,8 @@ export function App() {
         status: overrideStatus ?? (p.verificationStatus === 'call_verified' ? 'Call Verified' : 'Verified'),
       },
     ]);
+    setCartNotice(`Added ${p.variantName} to your basket!`);
+    setTimeout(() => setCartNotice(null), 2500);
   }
 
   async function handlePlaceOrder() {
@@ -190,12 +195,38 @@ export function App() {
     }
     if (action.type === 'OPEN_INVENTORY_TAB') {
       setRole('retailer');
+      setRetailerSection('inventory');
       setRetailerInventoryFilter(action.filterQuery === 'low-stock' ? 'low-stock' : 'all');
-      setTimeout(() => document.getElementById('retailer-inventory')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+      setTimeout(() => document.getElementById('retailer-inventory')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+      return;
+    }
+    if (action.type === 'OPEN_RETAILER_SALES') {
+      setRole('retailer');
+      setRetailerSection('sales');
+      setTimeout(() => document.getElementById('retailer-sales')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+      return;
+    }
+    if (action.type === 'OPEN_RETAILER_STAFF') {
+      setRole('retailer');
+      setRetailerSection('staff');
+      setTimeout(() => document.getElementById('retailer-staff')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+      return;
+    }
+    if (action.type === 'OPEN_RETAILER_REPORT') {
+      setRole('retailer');
+      setRetailerSection('report');
+      setTimeout(() => document.getElementById('retailer-report')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+      return;
+    }
+    if (action.type === 'OPEN_RETAILER_CATALOG') {
+      setRole('retailer');
+      setRetailerSection('catalog');
+      setTimeout(() => document.getElementById('retailer-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
       return;
     }
     if (action.type === 'OPEN_RETAILER_TAB' || action.type === 'OPEN_SUPPLIER_TAB' || action.type === 'OPEN_COURIER_TAB') {
       setRole(action.targetRole);
+      if (action.targetRole === 'retailer') setRetailerSection('overview');
       return;
     }
 
@@ -308,7 +339,15 @@ export function App() {
         {role === 'customer' && customerTab === 'orders' && (
           <OrdersView orders={orders} bookings={bookings} strings={strings} />
         )}
-        {role === 'retailer' && <RetailerView strings={strings} inventoryFilter={retailerInventoryFilter} />}
+        {role === 'retailer' && (
+          <RetailerView
+            strings={strings}
+            inventoryFilter={retailerInventoryFilter}
+            activeSection={retailerSection}
+            onSectionChange={setRetailerSection}
+            onProductAdded={() => void runSearch(query)}
+          />
+        )}
         {role === 'supplier' && <SupplierView strings={strings} />}
         {role === 'courier' && <CourierView strings={strings} />}
         {role === 'services' && (
@@ -349,6 +388,12 @@ export function App() {
           document.documentElement.lang = next;
         }}
       />
+
+      {cartNotice && (
+        <div style={{ position: 'fixed', bottom: 76, left: 16, right: 16, zIndex: 99, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
+          <Badge tone="ok" icon="shopping_bag">{cartNotice}</Badge>
+        </div>
+      )}
 
       <BottomNav
         activeRole={role}
