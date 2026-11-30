@@ -27,7 +27,7 @@ export function BottomNav({
         onClick={() => onNavigateCustomer('shop')}
       >
         <span className="material-symbols-rounded">storefront</span>
-        <span>{strings.shop}</span>
+        <span>{strings.roleCustomer}</span>
       </button>
 
       <button
